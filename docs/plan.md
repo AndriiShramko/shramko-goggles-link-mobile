@@ -124,7 +124,8 @@ The rules are in [warnings.md](warnings.md) and the main project's
 [safety rules](https://github.com/AndriiShramko/shramko-goggles-link/blob/main/CONTRIBUTING.md#safety-rules-do-not-break-these):
 never `/system`; device writes only to `/vendor/natartos/` and `/data/local/tmp/`, atomic, SHA-256 before and after;
 identify the model before any changing command; select goggles only by name on the USB bus (Goggles 3 and Integra
-share VID:PID 2ca3:0020); no reboot, `setprop`, `setenforce`; stop through the app's own exit. Every task that sends
+share VID:PID 2ca3:0020); one client per goggles (if the PC program or another app holds them, stop and say so); no
+reboot, `setprop`, `setenforce`; stop through the app's own exit. Every task that sends
 anything to goggles is level `pro` and needs a goggles-safety review before merge.
 
 ## Reuse and credit
@@ -149,8 +150,8 @@ were read on 2026-12-11.
 
 ## People we invite
 
-Authors of the projects above, asked to review, advise or lead a track, with credit: Yaros (YarosMallorca; reported a
-working Android route to Goggles 2 in voc-poc#15), Ammaar Alam (goggles-bridge), Simon Chan (yume-chan, ya-webadb),
+Authors of the projects above, asked to review, advise or lead a track, with credit: Yaros (YarosMallorca; reported an
+Android implementation streaming into the goggles over the Virtual Flight route in voc-poc#15, not published), Ammaar Alam (goggles-bridge), Simon Chan (yume-chan, ya-webadb),
 MyMindWorld (natartos, toolya), Joonas Trussmann (j005u, fpv-wtf), danielpaulus (quicktime_video_hack). The
 invitations are posted by the maintainer.
 

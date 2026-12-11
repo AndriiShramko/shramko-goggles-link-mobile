@@ -148,7 +148,7 @@ repositories freely, with the authors kept. Code taken from other projects keeps
 
 <img src="docs/assets/andrii-shramko.webp" alt="Andrii Shramko" width="120" height="120" align="left">
 
-**Andrii Shramko** — I scan whole cities and buildings as 3D/4D Gaussian splats with drones and 360° cameras, and build tools around them. I started Shramko Goggles Link to fly simulators in my DJI goggles; pilots asked for the same from a phone, so this repository opens that work to everyone.
+**Andrii Shramko** — I scan whole cities and buildings as 3D/4D Gaussian splats with drones and 360° cameras, and build tools around them. I started Shramko Goggles Link to fly simulators in my DJI goggles; a phone in the goggles is the next step, and this repository opens that work to everyone.
 
 **Open to interesting people and ready to help teams build ambitious projects** — FPV tools, goggles apps, VR, partnerships, licensing or funding. Get in touch:
 

@@ -38,6 +38,8 @@ None of this is built or tested on goggles. Until it is, the apps say "prototype
 3. Pick the goggles only by their name on the USB bus: Goggles 3 and Integra share the USB ID 2ca3:0020.
 4. No reboot, `setprop`, `setenforce` or `rm` outside our folders. Outside a live run only read-only commands.
 5. Stop by the app's normal exit and its stop step, never by killing the receiver.
+   One client per goggles: if the PC program or another app already holds the goggles, the phone app stops and
+   says so; it never takes over a running session.
 6. No binaries from other projects in the repository.
 7. Code that sends to goggles is merged only after a separate goggles-safety review, and nothing is called "works"
    before a check on real goggles.

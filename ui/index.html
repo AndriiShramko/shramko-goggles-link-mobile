@@ -155,6 +155,24 @@
   <p class="lead" data-i18n="build.lead">The phone apps are a prototype. Every kind of help counts, with your own AI or without one.</p>
   <a class="btn primary wide" href="ISSUE:umbrella"><span data-i18n="build.umbrella">The plan of the phone apps</span></a>
 
+  <div class="card" id="door-ai">
+    <h2 data-i18n="build.ai_title">No code? Your AI agent can do it</h2>
+    <p data-i18n="build.ai_text">A $20 chat or a coding agent (Claude, ChatGPT, Codex, Cursor) is enough. Every task has a section “Give this to your AI agent” with a ready prompt that names the repository, the files and the check.</p>
+    <ol>
+      <li data-i18n="build.ai_s1">Pick a task of your level below and comment “I'm taking it” in it.</li>
+      <li data-i18n="build.ai_s2">Copy the task's section “Give this to your AI agent” into your agent.</li>
+      <li data-i18n="build.ai_s3">Before the pull request: the agent ran the checks the task lists and explained every change in plain words. Stuck? Ask in the task or on Discord.</li>
+    </ol>
+  </div>
+
+  <div class="card" id="door-dev">
+    <h2 data-i18n="build.dev_title">You program</h2>
+    <p data-i18n="build.dev_text">Kotlin, Swift, USB, H.264, WebView, CI: read the plan (architecture, entry points, milestones) and take a task of level agent-200 or pro. Code that talks to goggles gets a separate goggles-safety review.</p>
+    <div class="acts">
+      <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/docs/plan.md" target="_blank" rel="noopener noreferrer"><span data-i18n="build.dev_plan">Read the plan</span><svg class="i"><use href="#i-external"/></svg></a>
+    </div>
+  </div>
+
   <h2 class="sub" data-i18n="build.levels_label">Pick your level</h2>
   <article class="card level">
     <div class="row"><b data-i18n="build.l1_name">A $20 chat, or no AI</b><code>level: 20$-chat</code></div>
@@ -164,7 +182,7 @@
       <li><a href="ISSUE:test-path-b" data-i18n="build.t_test_b">Test: phone to computer to goggles</a></li>
       <li><a href="ISSUE:translate-mobile" data-i18n="build.t_translate">Translate the phone app</a></li>
     </ul>
-    <a class="more" href="https://github.com/AndriiShramko/shramko-goggles-link/issues?q=is%3Aopen+label%3A%22level%3A+20%24-chat%22" target="_blank" rel="noopener noreferrer"><span data-i18n="build.all_tasks">All tasks of this level</span><svg class="i"><use href="#i-external"/></svg></a>
+    <a class="more" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues?q=is%3Aopen+label%3A%22level%3A+20%24-chat%22" target="_blank" rel="noopener noreferrer"><span data-i18n="build.all_tasks">All tasks of this level</span><svg class="i"><use href="#i-external"/></svg></a>
   </article>
   <article class="card level">
     <div class="row"><b data-i18n="build.l2_name">A coding agent, about $100</b><code>level: agent-100</code></div>
@@ -173,7 +191,7 @@
       <li><a href="ISSUE:mobile-ui-polish" data-i18n="build.t_ui">Improve the prototype screens</a></li>
       <li><a href="ISSUE:ecosystem-feed" data-i18n="build.t_feed">One project list for every app</a></li>
     </ul>
-    <a class="more" href="https://github.com/AndriiShramko/shramko-goggles-link/issues?q=is%3Aopen+label%3A%22level%3A+agent-100%22" target="_blank" rel="noopener noreferrer"><span data-i18n="build.all_tasks">All tasks of this level</span><svg class="i"><use href="#i-external"/></svg></a>
+    <a class="more" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues?q=is%3Aopen+label%3A%22level%3A+agent-100%22" target="_blank" rel="noopener noreferrer"><span data-i18n="build.all_tasks">All tasks of this level</span><svg class="i"><use href="#i-external"/></svg></a>
   </article>
   <article class="card level">
     <div class="row"><b data-i18n="build.l3_name">A strong coding agent, about $200</b><code>level: agent-200</code></div>
@@ -183,7 +201,7 @@
       <li><a href="ISSUE:iphone-shell" data-i18n="build.t_iphone_shell">An iPhone app around this UI</a></li>
       <li><a href="ISSUE:android-capture" data-i18n="build.t_capture">Capture the Android screen as video</a></li>
     </ul>
-    <a class="more" href="https://github.com/AndriiShramko/shramko-goggles-link/issues?q=is%3Aopen+label%3A%22level%3A+agent-200%22" target="_blank" rel="noopener noreferrer"><span data-i18n="build.all_tasks">All tasks of this level</span><svg class="i"><use href="#i-external"/></svg></a>
+    <a class="more" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues?q=is%3Aopen+label%3A%22level%3A+agent-200%22" target="_blank" rel="noopener noreferrer"><span data-i18n="build.all_tasks">All tasks of this level</span><svg class="i"><use href="#i-external"/></svg></a>
   </article>
   <article class="card level">
     <div class="row"><b data-i18n="build.l4_name">Pro</b><code>level: pro</code></div>
@@ -192,7 +210,7 @@
       <li><a href="ISSUE:android-usb-goggles3" data-i18n="build.t_usb">Android as a USB host for Goggles 3</a></li>
       <li><a href="ISSUE:iphone-usb-research" data-i18n="build.t_iphone_usb">iPhone and USB devices: what Apple allows</a></li>
     </ul>
-    <a class="more" href="https://github.com/AndriiShramko/shramko-goggles-link/issues?q=is%3Aopen+label%3A%22level%3A+pro%22" target="_blank" rel="noopener noreferrer"><span data-i18n="build.all_tasks">All tasks of this level</span><svg class="i"><use href="#i-external"/></svg></a>
+    <a class="more" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues?q=is%3Aopen+label%3A%22level%3A+pro%22" target="_blank" rel="noopener noreferrer"><span data-i18n="build.all_tasks">All tasks of this level</span><svg class="i"><use href="#i-external"/></svg></a>
   </article>
 
   <div class="card">
@@ -203,8 +221,8 @@
       <li data-i18n="build.start3">Open a pull request: we answer and help.</li>
     </ol>
     <div class="acts">
-      <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer"><span data-i18n="build.contributing">How to contribute</span><svg class="i"><use href="#i-external"/></svg></a>
-      <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link/blob/main/CONTRIBUTORS.md" target="_blank" rel="noopener noreferrer"><span data-i18n="build.contributors">People who build it</span><svg class="i"><use href="#i-external"/></svg></a>
+      <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer"><span data-i18n="build.contributing">How to contribute</span><svg class="i"><use href="#i-external"/></svg></a>
+      <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/CONTRIBUTORS.md" target="_blank" rel="noopener noreferrer"><span data-i18n="build.contributors">People who build it</span><svg class="i"><use href="#i-external"/></svg></a>
       <a class="btn ghost" href="https://discord.gg/rRDyyAXRv5" target="_blank" rel="noopener noreferrer"><span data-i18n="build.discord">Talk to us on Discord</span><svg class="i"><use href="#i-external"/></svg></a>
     </div>
   </div>
@@ -224,13 +242,13 @@
       <li data-i18n="help.plan_n3">DJI Goggles N3: not supported yet.</li>
     </ul>
     <p class="hint" data-i18n="help.plan_same">The details and the risks are the same as for the PC program.</p>
-    <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/warnings.md" target="_blank" rel="noopener noreferrer"><span data-i18n="help.plan_more">How it works and what to know</span><svg class="i"><use href="#i-external"/></svg></a>
+    <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/docs/warnings.md" target="_blank" rel="noopener noreferrer"><span data-i18n="help.plan_more">How it works and what to know</span><svg class="i"><use href="#i-external"/></svg></a>
   </div>
   <div class="card">
     <h2><svg class="i"><use href="#i-help"/></svg><span data-i18n="help.report_title">Report a problem</span></h2>
     <p data-i18n="help.report_text">Write what you did, which phone and goggles, and what happened. Never post passwords or personal data.</p>
     <div class="acts">
-      <a class="btn primary" href="https://github.com/AndriiShramko/shramko-goggles-link/issues" target="_blank" rel="noopener noreferrer"><span data-i18n="help.report_issue">Open an issue on GitHub</span><svg class="i"><use href="#i-external"/></svg></a>
+      <a class="btn primary" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues" target="_blank" rel="noopener noreferrer"><span data-i18n="help.report_issue">Open an issue on GitHub</span><svg class="i"><use href="#i-external"/></svg></a>
       <a class="btn ghost" href="https://discord.gg/rRDyyAXRv5" target="_blank" rel="noopener noreferrer"><span data-i18n="help.report_discord">Ask on Discord</span><svg class="i"><use href="#i-external"/></svg></a>
     </div>
   </div>
@@ -261,7 +279,7 @@
     <p class="hint" data-i18n="about.made">Made by Andrii Shramko and the community.</p>
     <div class="acts">
       <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile" target="_blank" rel="noopener noreferrer"><span data-i18n="about.repo">Source code on GitHub</span><svg class="i"><use href="#i-external"/></svg></a>
-      <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link/blob/main/LICENSE" target="_blank" rel="noopener noreferrer"><span data-i18n="about.license_link">License text</span><svg class="i"><use href="#i-external"/></svg></a>
+      <a class="btn ghost" href="https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/LICENSE" target="_blank" rel="noopener noreferrer"><span data-i18n="about.license_link">License text</span><svg class="i"><use href="#i-external"/></svg></a>
     </div>
   </div>
   <p class="small" data-i18n="help.unofficial">An independent project, not made or endorsed by DJI. DJI and DJI Goggles are trademarks of their owner.</p>
