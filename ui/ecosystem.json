@@ -106,7 +106,7 @@
     "ru": "Экран телефона в очках DJI, для Android и iPhone. Прототип: пока не транслирует."
    },
    "url": "https://github.com/AndriiShramko/shramko-goggles-link-mobile",
-   "join": {"url": "ISSUE:umbrella",
+   "join": {"url": "https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1",
             "text": {"en": "Build it with us", "pl": "Buduj z nami", "uk": "Будуйте з нами", "ru": "Стройте с нами"}}
   }
  ]

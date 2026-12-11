@@ -2,7 +2,7 @@
 
 State: **M0, prototype UI. Nothing streams yet and nothing is tested on goggles.** This page is the map for people and
 their AI agents: the goal, the two ways, the architecture, the milestones with their tasks, what we reuse and whom we
-credit. Tasks are issues of this repository; the list is in [the umbrella task](ISSUE:umbrella).
+credit. Tasks are issues of this repository; the list is in [the umbrella task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1).
 
 ## Goal
 
@@ -100,14 +100,14 @@ Each milestone lists its tasks (issues) and what "done" means. No dates.
 
 | Milestone | Done means | Tasks |
 |---|---|---|
-| **M0 Prototype UI** (this repository's start) | Six screens, four languages, `ecosystem.json`, banner "Prototype: does not stream yet", CI check green | done; polish: ISSUE:mobile-ui-polish, ISSUE:translate-mobile |
-| **M1 Way B guide and community tests** | Step-by-step guides for Android and iPhone through a computer, and at least one report per goggles model from people who tried | ISSUE:test-path-b, ISSUE:test-path-b-iphone |
-| **M2 Android to Goggles 3 over a cable** | An APK that wraps `ui/`, captures the screen, finds Goggles 3 by name read-only, then (after the goggles-safety review) streams to our receiver; checked live by testers | ISSUE:android-shell, ISSUE:android-capture, ISSUE:research-android-usb, ISSUE:android-usb-detect, ISSUE:android-usb-goggles3 |
-| **M3 Android to Integra** | The same APK as a USB accessory in DJI Virtual Flight, sending only allowlisted packets with a frame-size cap; checked live on Integra | ISSUE:android-integra |
-| **M4 iPhone through a computer** | iPhone app that wraps `ui/` (unsigned CI build), a broadcast extension, and the computer side that receives the phone's stream; the cable question answered by research | ISSUE:iphone-shell, ISSUE:iphone-broadcast, ISSUE:pc-receive-from-phone (main project), ISSUE:iphone-usb-research |
+| **M0 Prototype UI** (this repository's start) | Six screens, four languages, `ecosystem.json`, banner "Prototype: does not stream yet", CI check green | done; polish: [AndriiShramko/shramko-goggles-link-mobile#6](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/6), [AndriiShramko/shramko-goggles-link-mobile#4](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/4) |
+| **M1 Way B guide and community tests** | Step-by-step guides for Android and iPhone through a computer, and at least one report per goggles model from people who tried | [AndriiShramko/shramko-goggles-link-mobile#2](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/2), [AndriiShramko/shramko-goggles-link-mobile#3](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/3) |
+| **M2 Android to Goggles 3 over a cable** | An APK that wraps `ui/`, captures the screen, finds Goggles 3 by name read-only, then (after the goggles-safety review) streams to our receiver; checked live by testers | [AndriiShramko/shramko-goggles-link-mobile#7](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/7), [AndriiShramko/shramko-goggles-link-mobile#9](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/9), [AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5), [AndriiShramko/shramko-goggles-link-mobile#10](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/10), [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) |
+| **M3 Android to Integra** | The same APK as a USB accessory in DJI Virtual Flight, sending only allowlisted packets with a frame-size cap; checked live on Integra | [AndriiShramko/shramko-goggles-link-mobile#12](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/12) |
+| **M4 iPhone through a computer** | iPhone app that wraps `ui/` (unsigned CI build), a broadcast extension, and the computer side that receives the phone's stream; the cable question answered by research | [AndriiShramko/shramko-goggles-link-mobile#8](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/8), [AndriiShramko/shramko-goggles-link-mobile#14](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/14), [AndriiShramko/shramko-goggles-link#287](https://github.com/AndriiShramko/shramko-goggles-link/issues/287) (main project), [AndriiShramko/shramko-goggles-link-mobile#13](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/13) |
 | **M5 Packaging and stores** | Signed builds, store listings (Google Play, App Store, F-Droid if possible), privacy texts, update path | later tasks |
 
-Cross-project: ISSUE:ecosystem-feed (main project) publishes `ecosystem.json` next to `community.json` on the main
+Cross-project: [AndriiShramko/shramko-goggles-link#288](https://github.com/AndriiShramko/shramko-goggles-link/issues/288) (main project) publishes `ecosystem.json` next to `community.json` on the main
 project's `update-feed` branch and shows it in the Windows program.
 
 ## Place in the roadmap
@@ -157,11 +157,11 @@ invitations are posted by the maintainer.
 
 ## Open questions
 
-1. Phone plus Goggles 3 with a C-to-C cable: who becomes the USB host? (ISSUE:research-android-usb)
+1. Phone plus Goggles 3 with a C-to-C cable: who becomes the USB host? ([AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5))
 2. Does the Goggles 3 ADB ask a new host such as a phone for key approval?
-3. Can a phone hardware encoder meet the receiver's encoder requirements? (ISSUE:android-capture)
-4. Does Integra accept a third-party AOA app as it accepts DJI's? (ISSUE:android-integra)
+3. Can a phone hardware encoder meet the receiver's encoder requirements? ([AndriiShramko/shramko-goggles-link-mobile#9](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/9))
+4. Does Integra accept a third-party AOA app as it accepts DJI's? ([AndriiShramko/shramko-goggles-link-mobile#12](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/12))
 5. iPhone with Integra over External Accessory in a development build: possible at all? iPad with an M-series chip
-   and DriverKit to Goggles 3? (ISSUE:iphone-usb-research)
+   and DriverKit to Goggles 3? ([AndriiShramko/shramko-goggles-link-mobile#13](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/13))
 6. Could a phone reach the Goggles 3 receiver over Wi-Fi instead of USB?
 7. Will future Integra and Goggles 2 firmware keep DJI Virtual Flight?

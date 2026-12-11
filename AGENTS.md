@@ -17,7 +17,7 @@ Setup and checks: [AGENT_SETUP.md](AGENT_SETUP.md). Plan and architecture: [docs
 | `tests/test_ui.py` | Deeper local checks of the page (English text in `index.html` equals `en.json`, banner, nothing from the network). |
 | `docs/plan.md` | Goal, the two paths, architecture, milestones M0-M5, reuse and credit. |
 | `docs/warnings.md` | Goggles safety for the phone apps. |
-| `android/`, `ios/` | Not there yet: the native shells are tasks (`ISSUE:android-shell`, `ISSUE:iphone-shell`). |
+| `android/`, `ios/` | Not there yet: the native shells are tasks (`[AndriiShramko/shramko-goggles-link-mobile#7](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/7)`, `[AndriiShramko/shramko-goggles-link-mobile#8](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/8)`). |
 
 ## Rules
 

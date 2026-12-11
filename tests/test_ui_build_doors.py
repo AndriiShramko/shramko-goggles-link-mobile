@@ -25,5 +25,8 @@ def test_build_screen_has_both_doors():
 
 def test_repo_links_point_to_this_repository():
     html, _ = _build_screen()
-    wrong = re.findall(r'https://github\.com/AndriiShramko/shramko-goggles-link/[^"]*', html)
+    # the prototype's own files (CONTRIBUTING, LICENSE, warnings, label filters) live in this repository; a task that
+    # really belongs to the main program (an issue there, such as the ecosystem feed) may link its issue page
+    wrong = [u for u in re.findall(r'https://github\.com/AndriiShramko/shramko-goggles-link/[^"]*', html)
+             if not re.fullmatch(r'https://github\.com/AndriiShramko/shramko-goggles-link/issues/\d+', u)]
     assert not wrong, wrong

@@ -2,16 +2,16 @@
 
 **Status: prototype. It does not stream yet**, and every screen says so. It shows what the phone apps
 ("Shramko Goggles Link for Android", "Shramko Goggles Link for iPhone") are meant to look like, so people and their
-AI agents can build the apps around it. Plan and tasks: ISSUE:umbrella.
+AI agents can build the apps around it. Plan and tasks: [AndriiShramko/shramko-goggles-link-mobile#1](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1).
 
 The goal: start a game on your phone and see it in your DJI goggles (Goggles 3, Integra; Goggles 2 experimental;
 N3 is not supported yet, not on a PC either). Two ways are planned:
 
-- **A. Cable to the goggles** (Android): the phone itself talks to the goggles over USB-C. Research: ISSUE:research-android-usb.
-  iPhone: a direct cable is being researched; Apple may not allow it (ISSUE:iphone-usb-research).
+- **A. Cable to the goggles** (Android): the phone itself talks to the goggles over USB-C. Research: [AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5).
+  iPhone: a direct cable is being researched; Apple may not allow it ([AndriiShramko/shramko-goggles-link-mobile#13](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/13)).
 - **B. Through a computer** (Android, iPhone): the phone's screen is shown on a PC or Mac (Android: scrcpy;
   iPhone: an AirPlay receiver app) and Shramko Goggles Link streams that screen to the goggles. Maybe possible today
-  with no new code; not tested by us yet: ISSUE:test-path-b.
+  with no new code; not tested by us yet: [AndriiShramko/shramko-goggles-link-mobile#2](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/2).
 
 ## Open it
 
@@ -76,7 +76,7 @@ Each app translates the status and platform codes itself (`status.*`, `platform.
 
 ## Wrapping it in a native app
 
-The same folder is meant to be the UI of both apps (tasks ISSUE:android-shell, ISSUE:iphone-shell):
+The same folder is meant to be the UI of both apps (tasks [AndriiShramko/shramko-goggles-link-mobile#7](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/7), [AndriiShramko/shramko-goggles-link-mobile#8](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/8)):
 
 - **Android**: a WebView that serves this folder from the app's assets through `WebViewAssetLoader` (so `fetch` of
   the JSON files works), or Capacitor.

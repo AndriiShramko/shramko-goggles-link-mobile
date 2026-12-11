@@ -9,7 +9,7 @@
 **Stream your Android or iPhone screen to DJI Goggles 3 or DJI Goggles Integra, for example to play a phone game in
 your goggles: open-source phone apps "Shramko Goggles Link for Android" and "Shramko Goggles Link for iPhone". In
 development: this repository starts with a clickable prototype, and it does not stream yet.** We are building it in the
-open with pilots, programmers and people who work with an AI agent: [pick a task](ISSUE:umbrella).
+open with pilots, programmers and people who work with an AI agent: [pick a task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1).
 
 > Shramko Goggles Link Mobile is an independent, unofficial open-source project. It is not made, endorsed, sponsored
 > or supported by DJI (SZ DJI Technology Co., Ltd.) or any of its affiliates. DJI, DJI Goggles 3, DJI Goggles
@@ -29,19 +29,19 @@ Prototype: [ui/](ui/README.md).
 - **Can I play an Android game in DJI Goggles 3?** Not with these apps yet: they are a prototype. One way may work
   today without new code: mirror the phone to a computer with [scrcpy](https://github.com/Genymobile/scrcpy) and let
   [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) stream that screen to the goggles.
-  We have not tested it ourselves: [try it and tell us](ISSUE:test-path-b).
+  We have not tested it ourselves: [try it and tell us](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/2).
 - **How do I mirror my iPhone to DJI goggles?** Today only through a computer, and not tested by us: AirPlay the
   iPhone to a Mac (the Mac's own AirPlay Receiver) or to a Windows or Linux PC (an AirPlay receiver such as
   [UxPlay](https://github.com/FDH2/UxPlay)), then Shramko Goggles Link streams the computer screen. Testers wanted:
-  [the iPhone test task](ISSUE:test-path-b-iphone).
+  [the iPhone test task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/3).
 - **Can I plug my phone straight into the goggles with a USB-C cable?** Not yet. It is the main research of this
   project. For Goggles 3 the phone would have to do what the PC program does (the goggles' service mode and our
   receiver on the goggles); nobody has shown that whole chain on a phone yet.
 - **Does a phone work with DJI Goggles Integra?** DJI's own Virtual Flight app streams from a phone into Integra and
   Goggles 2: the goggles act as the USB host and the phone as a USB accessory. An open Android app for that route is
-  [a task here](ISSUE:android-integra); it does not exist yet.
+  [a task here](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/12); it does not exist yet.
 - **Will there be an iPhone app that connects by cable?** Probably not as a store app: iPhone apps cannot talk to
-  arbitrary USB devices (Apple's rules). This is [being researched](ISSUE:iphone-usb-research);
+  arbitrary USB devices (Apple's rules). This is [being researched](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/13);
   the iPhone app starts with the path through a computer.
 - **Does it work with DJI Goggles N3?** Not supported yet, not on a PC either. Phone support for N3 waits for the
   N3 work of the main project. No dates.
@@ -99,7 +99,7 @@ entry points, milestones), then take a task with
 or [`level: pro`](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues?q=is%3Aopen+label%3A%22level%3A+pro%22).
 Code that talks to goggles goes through a separate goggles-safety review.
 
-**Your next step:** open [the umbrella task](ISSUE:umbrella), pick one task, comment "I'm taking it", fork, and open
+**Your next step:** open [the umbrella task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1), pick one task, comment "I'm taking it", fork, and open
 a pull request with a DCO sign-off (`git commit -s`). How: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 We credit every contributor: in [CONTRIBUTORS.md](CONTRIBUTORS.md) and in the Community tab of the Shramko Goggles

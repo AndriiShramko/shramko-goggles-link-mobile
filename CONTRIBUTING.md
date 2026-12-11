@@ -5,7 +5,7 @@ most of them will work with an AI agent. You do not need to be a programmer.
 
 ## Start here: pick a level
 
-Every task (issue) has one level label. Start with [the umbrella task](ISSUE:umbrella), which lists all of them.
+Every task (issue) has one level label. Start with [the umbrella task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1), which lists all of them.
 
 | You have | Good tasks | Label |
 |---|---|---|
