@@ -1,0 +1,43 @@
+name: Task
+description: A piece of work for the phone apps, with a level and a "done means" list.
+labels: ["help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tasks are written for two audiences: people who work with an AI agent and programmers. Please fill in every field.
+  - type: dropdown
+    id: level
+    attributes:
+      label: Level
+      options:
+        - "level: 20$-chat (tests, translations, research, guides)"
+        - "level: agent-100 (UI, small tools)"
+        - "level: agent-200 (app shells, capture, CI)"
+        - "level: pro (USB, protocols, anything that sends to goggles)"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done means
+      description: A short list someone can check without asking you.
+    validations:
+      required: true
+  - type: textarea
+    id: start
+    attributes:
+      label: Starting points
+      description: Files, docs, projects to reuse (with their licenses).
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Give this to your AI agent
+      description: A ready prompt that names the repository, the files and the check.
+      render: text

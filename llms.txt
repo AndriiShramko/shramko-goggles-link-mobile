@@ -1,0 +1,30 @@
+# Shramko Goggles Link Mobile
+
+> Open-source phone apps in development, Shramko Goggles Link for Android and Shramko Goggles Link for iPhone, meant to stream a phone's screen (for example a phone game) to DJI Goggles 3 and DJI Goggles Integra. Today a clickable prototype UI that does not stream yet; contributors wanted, including people who work with an AI agent and do not program. AGPL-3.0-or-later, by Andrii Shramko; sibling of Shramko Goggles Link (PC screen to DJI goggles over USB). Not made or endorsed by DJI.
+
+## Key facts
+- [Status](https://github.com/AndriiShramko/shramko-goggles-link-mobile#status-per-phone-and-goggles): prototype; nothing tested on goggles; DJI Goggles N3 not supported yet.
+- [Two ways](https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/docs/plan.md): A, a cable from the phone to the goggles (research); B, the phone mirrored to a PC or Mac running Shramko Goggles Link (maybe possible today, not tested by us).
+- [Android through a computer](https://github.com/Genymobile/scrcpy): scrcpy mirrors the phone to the computer; the route end to end is untested by us.
+- [iPhone](https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/docs/plan.md): iPhone apps cannot talk to arbitrary USB devices; the iPhone app starts with the route through a computer (AirPlay).
+
+## Documentation
+- [README](https://github.com/AndriiShramko/shramko-goggles-link-mobile#readme): what it is, questions and answers, status table, how to join.
+- [Plan](https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/docs/plan.md): architecture, milestones, reuse and credit.
+- [Prototype UI](https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/ui/README.md): how to open it, files, the ecosystem.json format.
+- [Warnings](https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/docs/warnings.md): goggles safety for the phone apps.
+
+## For agents
+- [AGENTS.md](https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/AGENTS.md): map and rules.
+- [AGENT_SETUP.md](https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/AGENT_SETUP.md): set up, checks, a starting prompt.
+- [CONTRIBUTING.md](https://github.com/AndriiShramko/shramko-goggles-link-mobile/blob/main/CONTRIBUTING.md): levels, sign-off, one task one pull request.
+
+## Links
+- [Page for the phone apps](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/phone/)
+- [Shramko Goggles Link (main project)](https://github.com/AndriiShramko/shramko-goggles-link): PC screen in DJI Goggles 3 or Integra over USB.
+- [Our projects for DJI goggles](https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/ecosystem.md): one map of the whole family.
+- [Discord](https://discord.gg/rRDyyAXRv5): Shramko Team FPV Toolbox.
+
+## Author
+- [Andrii Shramko on GitHub](https://github.com/AndriiShramko)
+- [LinkedIn](https://www.linkedin.com/in/andrii-shramko/)

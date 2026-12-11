@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Shramko Goggles Link Mobile: stream an Android or iPhone screen to DJI Goggles 3 and Integra (prototype)"
+abstract: "Open-source phone apps in development, Shramko Goggles Link for Android and Shramko Goggles Link for iPhone, meant to show a phone's screen (for example a phone game) inside DJI Goggles 3 and DJI Goggles Integra. The repository starts with a prototype user interface in plain HTML, CSS and JavaScript shared by both apps; it does not stream yet. Two paths are planned: a cable from the phone to the goggles, and the phone mirrored to a computer that runs Shramko Goggles Link. Sibling of Shramko Goggles Link (PC screen to DJI goggles over USB)."
+authors:
+  - family-names: Shramko
+    given-names: Andrii
+    email: zmei116@gmail.com
+    website: "https://www.linkedin.com/in/andrii-shramko/"
+repository-code: "https://github.com/AndriiShramko/shramko-goggles-link-mobile"
+url: "https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/phone/"
+license: AGPL-3.0-or-later
+version: 0.0.1
+keywords:
+  - dji goggles 3
+  - dji goggles integra
+  - android
+  - iphone
+  - screen mirroring
+  - phone to goggles
+  - fpv
+  - open source
+references:
+  - type: software
+    title: "Shramko Goggles Link"
+    authors:
+      - family-names: Shramko
+        given-names: Andrii
+    repository-code: "https://github.com/AndriiShramko/shramko-goggles-link"

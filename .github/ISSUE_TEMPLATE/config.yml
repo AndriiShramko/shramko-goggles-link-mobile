@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Talk on Discord (Shramko Team FPV Toolbox)
+    url: https://discord.gg/rRDyyAXRv5
+    about: Questions, help with your agent, show your test.
+  - name: The PC program (Shramko Goggles Link)
+    url: https://github.com/AndriiShramko/shramko-goggles-link/issues
+    about: Problems of the Windows, Mac or Linux program go to the main project.

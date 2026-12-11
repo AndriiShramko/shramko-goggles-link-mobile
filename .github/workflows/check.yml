@@ -1,0 +1,25 @@
+name: check
+
+# Small on purpose: every pull request gets a green check when the JSON files parse and every language file of the
+# UI has the same keys as ui/i18n/en.json. No secrets, no build, read-only.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: JSON files, UI strings, ecosystem.json, wording
+        run: python tools/check_ui.py
+      - name: The check catches planted faults
+        run: python tools/check_ui.py --selftest

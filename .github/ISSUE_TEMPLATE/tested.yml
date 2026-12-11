@@ -1,0 +1,51 @@
+name: I tested it
+description: You tried a route on your own phone, computer or goggles. Every report helps, also "it did not work".
+labels: ["test-on-your-goggles"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. You will be credited in CONTRIBUTORS.md. Never post serial numbers. If the goggles behaved oddly,
+        say exactly what you saw and how you got them back.
+  - type: dropdown
+    id: route
+    attributes:
+      label: What did you try
+      options:
+        - "Android through a computer (scrcpy + Shramko Goggles Link)"
+        - "iPhone through a computer (AirPlay or QuickTime + Shramko Goggles Link)"
+        - "Android cable straight to the goggles (read-only USB check)"
+        - "The prototype UI in a phone browser"
+        - "Something else (say below)"
+    validations:
+      required: true
+  - type: input
+    id: goggles
+    attributes:
+      label: Goggles model and firmware
+      placeholder: "Goggles 3 01.00.1600 / Integra 01.09.00.00 / none"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model and system version
+      placeholder: "Pixel 7, Android 15 / iPhone 13, iOS 18"
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer, system, Shramko Goggles Link version (for the route through a computer)
+      placeholder: "Windows 11, RTX 3060, 1.6.8 / MacBook Air M2, macOS 15, Mac beta"
+  - type: textarea
+    id: result
+    attributes:
+      label: What you did and what you saw
+      description: Steps in order. Did the phone's picture show in the goggles? Was it smooth enough to play? Anything odd?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots (optional, no serial numbers)

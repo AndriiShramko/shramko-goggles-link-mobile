@@ -1,0 +1,19 @@
+Shramko Goggles Link Mobile (Shramko Goggles Link for Android, Shramko Goggles Link for iPhone)
+Copyright (c) 2026 Andrii Shramko — https://github.com/AndriiShramko
+Licensed under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later); see LICENSE.
+
+Part of the Shramko Goggles Link family. The main project, Shramko Goggles Link
+(https://github.com/AndriiShramko/shramko-goggles-link), has the same license, so code and protocol knowledge
+move between the two repositories freely, with the authors kept.
+
+This repository holds a prototype user interface (ui/) and brand masters (brand/). It contains no third-party code
+and no binaries from other projects yet. When code of another project is reused, it is listed here with its
+copyright, license and role, and its own license headers stay in the files. Planned reuse and its licenses are in
+docs/plan.md ("Reuse and credit"); for example goggles-bridge (Ammaar-Alam) is GPL-3.0-only: files taken from it
+keep that license and their headers.
+
+Third-party tools the guides point to (scrcpy, AirPlay receivers) are links only; nothing of theirs is bundled.
+
+DJI, DJI Goggles 3, DJI Goggles Integra, DJI Goggles 2 and DJI Goggles N3 are trademarks of SZ DJI Technology
+Co., Ltd. This is an independent project, not made, endorsed, sponsored or supported by DJI. Android is a trademark
+of Google LLC; iPhone and AirPlay are trademarks of Apple Inc.

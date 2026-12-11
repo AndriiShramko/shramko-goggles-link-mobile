@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Android (Gradle, Android Studio): for the future android/ shell
+.gradle/
+local.properties
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+.idea/
+*.iml
+
+# iOS / Xcode: for the future ios/ shell
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.ipa
+*.mobileprovision
+Pods/
+
+# Node, if a shell (Capacitor) brings it
+node_modules/
+
+# Rendered brand pictures: made from brand/*.svg outside the repo (see brand/make_brand.py)
+brand/*.png
+
+# Local notes, secrets, system files
+.env
+*.log
+.DS_Store
+Thumbs.db
