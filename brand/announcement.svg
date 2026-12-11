@@ -27,5 +27,5 @@
 <text x="120" y="526" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="80" font-weight="700" fill="url(#signal)" text-anchor="start">build it with us</text>
 <text x="120" y="600" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="400" fill="#9aa4b2" text-anchor="start">Android and iPhone · prototype, contributors wanted</text>
 <rect x="120" y="642" width="470" height="56" rx="28" fill="#3a2f12" stroke="#f2c14e" stroke-width="2"/><text x="355" y="678" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="700" fill="#f2c14e" text-anchor="middle">Prototype: does not stream yet</text>
-<text x="120" y="1036" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="400" fill="#9aa4b2" text-anchor="start">Independent open-source project (AGPL-3.0), not made by DJI · github.com/AndriiShramko/shramko-goggles-link</text>
+<text x="120" y="1036" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="400" fill="#9aa4b2" text-anchor="start">Independent open-source project (AGPL-3.0), not made by DJI · github.com/AndriiShramko/shramko-goggles-link-mobile</text>
 </svg>

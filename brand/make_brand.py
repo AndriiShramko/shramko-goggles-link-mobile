@@ -73,7 +73,7 @@ def poster(w, h, s, mx, my, left, top, k):
         text(left, top + 350 * k, 30 * k, 'Android and iPhone · prototype, contributors wanted', MUTED),
         pill(left, top + 392 * k, 470 * k, 56 * k, 'Prototype: does not stream yet', 24 * k, '#3a2f12', WARN, WARN),
         text(left, h - 44 * k, 22 * k, 'Independent open-source project (AGPL-3.0), not made by DJI · '
-             'github.com/AndriiShramko/shramko-goggles-link', MUTED),
+             'github.com/AndriiShramko/shramko-goggles-link-mobile', MUTED),
     ]
     return svg(w, h, motif(s, mx, my) + '\n' + '\n'.join(lines))
 
