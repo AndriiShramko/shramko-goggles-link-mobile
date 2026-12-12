@@ -7,7 +7,7 @@
  * The prototype streams nothing and touches no USB device. */
 (function () {
   'use strict';
-  var LANGS = ['en', 'pl', 'uk', 'ru'];
+  var LANGS = ['en', 'pl', 'uk', 'ru', 'zh'];
   var ROUTES = ['connect', 'stream', 'projects', 'build', 'help', 'about'];
   var STORE = 'ggl-mobile-prototype';
   var STATUS_TONE = {released: 'good', beta: 'accent', alpha: 'warn', experimental: 'warn', community: 'accent',

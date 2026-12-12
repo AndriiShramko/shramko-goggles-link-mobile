@@ -26,7 +26,7 @@ Then open http://localhost:8000/ in any browser, best with the phone view of the
 (360-430 px wide). Opened straight from disk (file://), browsers block reading the JSON files: the English text of
 `index.html` still shows, the project list does not.
 
-URL options: `?lang=en|pl|uk|ru`, `?theme=system`, `?audit=1` (a layout self-check: elements wider than the screen,
+URL options: `?lang=en|pl|uk|ru|zh`, `?theme=system`, `?audit=1` (a layout self-check: elements wider than the screen,
 cut text, touch targets under 48 px, buttons without a name, missing translations; the result is in
 `<meta name="ggl-audit">`).
 
@@ -37,7 +37,7 @@ cut text, touch targets under 48 px, buttons without a name, missing translation
 | `index.html` | All six screens and the English fallback text (every `data-i18n` element) |
 | `styles.css` | The look: the same colour tokens as the Windows window (`gui/ui/shell.html` of the main project), dark by default |
 | `app.js` | Hash routes, language, the project list from `ecosystem.json`, the `?audit=1` check |
-| `i18n/<lang>.json` | Texts in en, pl, uk, ru (same keys in every file) |
+| `i18n/<lang>.json` | Texts in en, pl, uk, ru, zh (same keys in every file) |
 | `ecosystem.json` | Our projects for DJI goggles, one list for every app of the family |
 
 Screens (hash routes, a tab bar at the bottom, About from the top right):
