@@ -223,6 +223,9 @@
     document.getElementById('lang-pick').addEventListener('change', function (ev) { setLang(ev.target.value); });
     document.getElementById('theme-pick').addEventListener('change', function (ev) { setTheme(ev.target.value); });
     window.addEventListener('hashchange', onHash);
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });
+    }
     var lang = pickLang();
     var eco = getJSON('ecosystem.json').then(function (d) { ecosystem = d; }, projectsOffline);
     getJSON('i18n/en.json').then(function (s) { english = s; }, function () { english = {}; })
