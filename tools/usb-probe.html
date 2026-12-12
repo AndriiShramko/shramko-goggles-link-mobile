@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Shramko Goggles Link Mobile: read-only USB probe for Chrome on Android (AGPL-3.0-or-later).
+     One page, no external scripts, no build step. It asks the browser to LIST a USB device with vendor id
+     0x2ca3 (DJI Goggles 3 / Integra share this id) and prints its public identity only.
+     Why this page is read-only: it never calls device.open(), never claimInterface(), never sends a transfer,
+     and it never prints device.serialNumber. Listing a device reads descriptors the device already broadcasts;
+     nothing is written to the goggles. Open it from https:// or localhost — Chrome does not expose WebUSB
+     from file:// or from a plain http:// address. Task: AndriiShramko/shramko-goggles-link-mobile#5. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USB probe: DJI goggles (read-only)</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0 auto;max-width:560px;padding:20px 16px;background:#0e1116;color:#e6eaf0;
+  font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+h1{font-size:20px;margin:0 0 8px}
+p{margin:0 0 12px}
+.hint{color:#9aa4b2;font-size:13px}
+button{display:block;width:100%;min-height:56px;margin:16px 0;border:0;border-radius:12px;background:#2563c9;
+  color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:focus-visible{outline:3px solid #4f9cff;outline-offset:2px}
+pre{background:#171b22;border:1px solid #2a313c;border-radius:12px;padding:12px;overflow-x:auto;
+  font:13px/1.5 Consolas,"SF Mono",Menlo,monospace;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>USB probe: DJI goggles (read-only)</h1>
+<p class="hint">Chrome on Android. The page lists a USB device with vendor id <code>0x2ca3</code> and prints its
+public identity. It never opens the device, never claims an interface, never transfers anything, and never prints
+the serial number. Must be opened from https:// or localhost.</p>
+<button id="scan" type="button">Scan for DJI goggles</button>
+<pre id="out" aria-live="polite">Nothing scanned yet.</pre>
+<script>
+'use strict';
+var out = document.getElementById('out');
+var CLASSES = {0x02:'communications', 0x06:'still image', 0x07:'printer', 0x08:'mass storage', 0x09:'hub',
+  0x0e:'video', 0xef:'miscellaneous', 0xfe:'application specific', 0xff:'vendor specific'};
+function hex(n, w) { return '0x' + n.toString(16).padStart(w, '0'); }
+function show(text) { out.textContent = text; }
+function describe(device) {
+  var lines = [];
+  lines.push('productName:    ' + (device.productName || '(not reported)'));
+  lines.push('manufacturer:   ' + (device.manufacturerName || '(not reported)'));
+  lines.push('vendorId:       ' + hex(device.vendorId, 4));
+  lines.push('productId:      ' + hex(device.productId, 4));
+  var config = device.configurations && device.configurations[0];
+  if (config && config.interfaces) {
+    config.interfaces.forEach(function (intf, i) {
+      var name = CLASSES[intf.interfaceClass] || hex(intf.interfaceClass, 2);
+      lines.push('interface ' + i + ':   class ' + hex(intf.interfaceClass, 2) + ' (' + name + ')' +
+        ', subclass ' + hex(intf.interfaceSubClass, 2) + ', protocol ' + hex(intf.interfaceProtocol, 2));
+    });
+  }
+  lines.push('');
+  lines.push('Read-only: the device was only listed, never opened.');
+  show(lines.join('\n'));
+}
+document.getElementById('scan').addEventListener('click', function () {
+  if (!navigator.usb) {
+    show('This browser does not expose WebUSB here.\n' +
+      'Open this page from https:// or from localhost in Chrome on Android.\n' +
+      'file:// and plain http:// addresses do not get navigator.usb.');
+    return;
+  }
+  navigator.usb.requestDevice({filters: [{vendorId: 0x2ca3}]}).then(function (device) {
+    describe(device);
+  }, function (err) {
+    show('No device found (or the request was cancelled): ' + (err && err.message ? err.message : String(err)) +
+      '\n\nIf the goggles are connected and nothing shows up, the phone did not take the USB host role ' +
+      'in this cable arrangement — that is an answer too (see docs/research/android-usb-roles.md).');
+  });
+});
+</script>
+</body>
+</html>
