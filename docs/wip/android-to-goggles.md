@@ -16,8 +16,10 @@ Research files of the agents (outside the repo): the session's shared notes fold
 - [x] Route and stage table in `docs/plan.md`; README "Two ways" and status table in step; AGENTS.md map rows
 - [x] Task files in `docs/tasks/` (9 tasks and the index `README.md`)
 - [x] Checks: `check_ui` 0 faults, pytest 8 passed; precheck; commit and push (this commit)
-- [ ] Existing issues rewritten (#1, #5, #9, #10, #11, #12) and the reply to YMirror's author in #1
-- [ ] Vault note (Russian) and the report to the maintainer
+- [x] Existing issues rewritten (#1, #5, #9, #10, #11, #12; new titles for #11 and #12); `@` mentions removed from #1
+- [ ] Reply to YMirror's author in #1: not posted, today's comment cap of both accounts is used up; the text waits
+      in the maintainer's notes
+- [x] Vault note (Russian) and the report to the maintainer
 - [ ] Not in this lane: the lab run of YMirror on the maintainer's Integra (stage M2.1, needs the goggles lock and
       the maintainer); opening issues for the task files when the cap allows
 
