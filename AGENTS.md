@@ -15,7 +15,9 @@ Setup and checks: [AGENT_SETUP.md](AGENT_SETUP.md). Plan and architecture: [docs
 | `brand/` | SVG masters of the icons and pictures, written by `python brand/make_brand.py`. PNG renders are not kept in git. |
 | `tools/check_ui.py` | The CI check: JSON parses, same keys in every language, `ecosystem.json` fields, wording. `--selftest` plants faults. |
 | `tests/test_ui.py` | Deeper local checks of the page (English text in `index.html` equals `en.json`, banner, nothing from the network). |
-| `docs/plan.md` | Goal, the two paths, architecture, milestones M0-M5, reuse and credit. |
+| `docs/plan.md` | Goal, the two paths, the route to the first Android picture in goggles (stage table), architecture, milestones M0-M6, reuse and credit. |
+| `docs/tasks/` | Tasks written as files while the cap on new issues lasts, and the index of every task by level (`README.md`). Taken by a comment in the umbrella task. |
+| `docs/research/` | Research results: a summary per pass (`.md`) and its facts with sources (`.json`). |
 | `docs/warnings.md` | Goggles safety for the phone apps. |
 | `android/`, `ios/` | Not there yet: the native shells are tasks (`[AndriiShramko/shramko-goggles-link-mobile#7](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/7)`, `[AndriiShramko/shramko-goggles-link-mobile#8](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/8)`). |
 
