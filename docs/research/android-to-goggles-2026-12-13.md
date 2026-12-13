@@ -6,6 +6,31 @@ here was run on goggles or phones by us.** Every claim about a third-party proje
 facts as data, each with its source, the date read and a confidence: [android-to-goggles-2026-12-13.json](android-to-goggles-2026-12-13.json).
 The route we chose from it is in [docs/plan.md](../plan.md#route-to-the-first-android-picture-in-goggles).
 
+## 0. Update the same evening: Goggles 3 first, on an ordinary cable
+
+The maintainer moved DJI Goggles 3 to the front of the route and asked for a solution with an ordinary USB-C to USB-C
+cable, no OTG adapter. A short second pass (facts `D-F1` to `D-F8` in the JSON) found:
+
+- **A phone has been the host of a Goggles 3 once, in public.** In
+  [goggles-bridge's Goggles 3 notes](https://github.com/Ammaar-Alam/goggles-bridge/blob/main/docs/research/GOGGLES3.md)
+  (test of 2026-11-08, firmware 01.00.08.00) an Android 16 phone was host and power source with the goggles' menu
+  setting "OTG Wired Connection" on; the goggles showed the same USB interfaces as on a PC, and no accessory mode. The
+  cable is not stated. Role swaps asked by the phone (`dumpsys usb set-port-roles`) failed both ways.
+- **DJI names that setting** for N3 ("OTG Wired Connection to Mobile Device", to be turned off when not connected) and
+  a "USB-C to USB-C data cable" for phones with Goggles 3; which of the Goggles 3's USB-C ports is meant is not stated.
+- **The order of steps matters on the goggles' side.** The main project's reading of the goggles' own logs
+  ([docs/STATUS.md](https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/STATUS.md#why-120-exists)):
+  switched on with nothing plugged in, the port becomes host after about 13 s and stays host; switched on with the
+  cable already in to a PC, it is a device. On a Mac, Goggles 2 took the host role on a C-to-C cable.
+- **g3-console says nothing about the cable** beyond "double-ended Type-C"; its code only looks for the goggles in
+  Android's device list. No field report anywhere.
+- **An app can tell host from device without special permission:** a device with vendor `0x2ca3` in
+  `UsbManager.getDeviceList()` means the phone is host; the sticky `USB_STATE` broadcast carries `host_connected`.
+
+So the first step is a read-only check on real goggles: "OTG Wired Connection" on and off, goggles first and cable
+first ([g3-plain-cable-check](../tasks/g3-plain-cable-check.md)). Then two code tasks without goggles:
+[g3-duml-kotlin](../tasks/g3-duml-kotlin.md) and [g3-usb-handshake](../tasks/g3-usb-handshake.md).
+
 ## 1. What the first research and the first 14 tasks missed
 
 **Kept, still true:** for Integra and Goggles 2, the goggles in DJI Virtual Flight are the USB host and the phone is an
@@ -25,8 +50,8 @@ the license table.
    (AGPL-3.0, started 2026-12-07) has an `android-app/` that, per its code, enables ADB over USB, runs its own ADB
    client, starts natartos and casts the screen. It breaks two of our rules (part 3).
 3. **DJI Goggles N3 was not researched.** Part 4.
-4. **Goggles 3 from a phone as USB host: no practical data**, and one assumption in our open PR #16 is the wrong way
-   round (part 3).
+4. **Goggles 3 from a phone as USB host: no practical data** in the first pass (one public test found the same
+   evening, part 0), and one assumption in our open PR #16 is the wrong way round (part 3).
 5. **No way to test the Goggles 3 chain without goggles.** The main project's loopback test already has a stand-in
    receiver, and any Android phone with USB debugging can stand in for the goggles' adbd.
 6. **Tasks too big or vague for an agent:** #11 (the whole Goggles 3 chain in one task), #12 (ignores YMirror), #9

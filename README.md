@@ -37,8 +37,10 @@ Prototype: [ui/](ui/README.md).
 - **Can I plug my phone straight into the goggles with a USB-C cable?** Not with our apps yet. For Integra and
   Goggles 2, other people's open apps already do it through DJI Virtual Flight (next question). For Goggles 3 the
   phone would have to do what the PC program does (the goggles' service mode and our receiver on the goggles);
-  nobody has shown that whole chain on a phone with our safety rules yet. Our order: Integra first, then Goggles 3,
-  then N3 ([the route](docs/plan.md#route-to-the-first-android-picture-in-goggles)).
+  nobody has shown that whole chain on a phone with our safety rules yet. Our order since 2026-12-13: Goggles 3
+  first, on an ordinary USB-C to USB-C cable, with Integra alongside, then N3
+  ([the route](docs/plan.md#route-to-the-first-android-picture-in-goggles)). First step, no code: which side becomes
+  the USB host on that cable ([g3-plain-cable-check](docs/tasks/g3-plain-cable-check.md)).
 - **Does a phone work with DJI Goggles Integra?** DJI's own Virtual Flight app streams from a phone into Integra and
   Goggles 2: the goggles act as the USB host and the phone as a USB accessory. Two open Android apps use that route:
   [YMirror](https://github.com/YLabs-FPV/YMirror) (its author reports it stable on Integra) and
@@ -67,7 +69,7 @@ Nothing here is checked on real goggles yet. "Research" means the route is studi
 
 | | DJI Goggles 3 | DJI Goggles Integra | DJI Goggles 2 | DJI Goggles N3 |
 |---|---|---|---|---|
-| Android, cable (A) | research, second on the route | first on the route; open apps by others exist, not tested by us | with Integra, experimental | last on the route; read-only look wanted |
+| Android, cable (A) | first on the route: cable check and code tasks, nothing streams yet | alongside; open apps by others exist, not tested by us | with Integra, experimental | last on the route; read-only look wanted |
 | Android, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | not supported yet |
 | iPhone, cable (A) | research: Apple's rules may block it | research: Apple's rules may block it | research | not supported yet |
 | iPhone, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | not supported yet |

@@ -49,7 +49,8 @@
    "The maintainer's lab has an Integra for a live check, and the PC program already streams to Integra over the same mode."
   ],
   "second": "DJI Goggles 3: phone as USB host, service mode, ADB (Kadb), our receiver, Eyepiece protocol. One open Android app (g3-console) claims the chain but breaks our safety rules; every step needs a test bed and a goggles-safety review.",
-  "last": "DJI Goggles N3: needs everything Goggles 3 needs, the only shown root is closed on firmware 01.00.11.00 and 01.00.13.00, nobody has shown a phone as USB host to an N3, and the main project does not support N3 yet."
+  "last": "DJI Goggles N3: needs everything Goggles 3 needs, the only shown root is closed on firmware 01.00.11.00 and 01.00.13.00, nobody has shown a phone as USB host to an N3, and the main project does not support N3 yet.",
+  "order_update": "2026-12-13 evening, set by the maintainer: DJI Goggles 3 first, from an Android phone on an ordinary USB-C to USB-C cable (no OTG adapter); Integra and Goggles 2 alongside; N3 last. First step: g3-plain-cable-check (M3.0), then g3-duml-kotlin (M3.2) and g3-usb-handshake (M3.3). See facts D-F1 to D-F8."
  },
  "unknowns": [
   {
@@ -68,9 +69,9 @@
    "task": "#12 (M2.5 lab run)"
   },
   {
-   "question": "Goggles 3 and N3: which side is USB host with a C-to-C cable and with an OTG adapter on the phone end",
-   "smallest_safe_test": "read-only listing on the phone, nothing sent",
-   "task": "#5, n3-phone-usb-look"
+   "question": "Goggles 3 on an ordinary USB-C to USB-C cable: which goggles setting ('OTG Wired Connection' on or off) and which order (goggles first or cable first) make the phone the USB host; N3 the same",
+   "smallest_safe_test": "read-only: adb shell dumpsys usb over wireless debugging, nothing sent to the goggles",
+   "task": "g3-plain-cable-check, #5, n3-phone-usb-look"
   },
   {
    "question": "Does Goggles 3's adbd ask a new host (a phone) for its key",
@@ -489,6 +490,78 @@
    "read": "2026-12-13",
    "confidence": "high",
    "how": "read code"
+  },
+  {
+   "id": "D-F1",
+   "topic": "goggles3-plain-cable",
+   "claim": "An Android 16 phone was USB host and power source of a retail Goggles 3 (fw 01.00.08.00) with the goggles' setting 'OTG Wired Connection' on; goggles enumerated as 2ca3:0020 with the PC interfaces, no AOA; cable type not stated",
+   "source": "https://github.com/Ammaar-Alam/goggles-bridge/blob/main/docs/research/GOGGLES3.md",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "third-party test notes, test of 2026-11-08"
+  },
+  {
+   "id": "D-F2",
+   "topic": "goggles3-plain-cable",
+   "claim": "In that test the phone's role swap (dumpsys usb set-port-roles, source device and sink device) failed; the port stayed host",
+   "source": "https://github.com/Ammaar-Alam/goggles-bridge/blob/main/docs/research/GOGGLES3.md",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "third-party test notes"
+  },
+  {
+   "id": "D-F3",
+   "topic": "goggles3-plain-cable",
+   "claim": "DJI's Goggles 3 FAQ names a USB-C to USB-C data cable for phones and an OTG cable on 'the designated interface of the goggles', without naming the port",
+   "source": "https://www.dji.com/goggles-3/faq",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "vendor FAQ text"
+  },
+  {
+   "id": "D-F4",
+   "topic": "goggles3-plain-cable",
+   "claim": "DJI's N3 FAQ: enable 'OTG Wired Connection to Mobile Device' if the phone is not recognised; turn it off when not connected to avoid affecting flight performance",
+   "source": "https://www.dji.com/global/goggles-n3/faq",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "vendor FAQ text"
+  },
+  {
+   "id": "D-F5",
+   "topic": "goggles3-plain-cable",
+   "claim": "Goggles 3 switched on with nothing plugged in put their USB-C port into host role about 13 s later and kept it when a PC cable came in; switched on with the cable in, device role",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/STATUS.md#why-120-exists",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "goggles' own kernel and boot logs, main project"
+  },
+  {
+   "id": "D-F6",
+   "topic": "goggles3-plain-cable",
+   "claim": "g3-console's README claims a 'double-ended Type-C' cable; its code only looks for 2CA3:0020 in UsbManager's device list and has no role handling; no field report",
+   "source": "https://github.com/lingxin14520/g3-console",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "README and code"
+  },
+  {
+   "id": "D-F7",
+   "topic": "goggles3-plain-cable",
+   "claim": "UsbManager.getDeviceList() is empty unless the phone is in USB host mode",
+   "source": "https://developer.android.com/reference/android/hardware/usb/UsbManager",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "Android docs"
+  },
+  {
+   "id": "D-F8",
+   "topic": "goggles3-plain-cable",
+   "claim": "The sticky USB_STATE broadcast carries host_connected, true when the port's data role is host (AOSP UsbDeviceManager)",
+   "source": "https://cs.android.com/android/platform/superproject/+/main:frameworks/base/services/usb/java/com/android/server/usb/UsbDeviceManager.java",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "AOSP source, not run on a phone"
   }
  ],
  "projects": [

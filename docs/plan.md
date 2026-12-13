@@ -8,10 +8,11 @@ repository and, while the cap on new issues lasts, files in [docs/tasks/](tasks/
 
 ## Goal
 
-Start a game or any app on your phone and see it in your DJI goggles. Order, from the research of 2026-12-13: DJI
-Goggles Integra first (Goggles 2, experimental, on the same route), then DJI Goggles 3, then DJI Goggles N3 last. N3
-is not supported on a PC either, and phone support for it follows the N3 work of the main project. Why this order:
-[the route](#route-to-the-first-android-picture-in-goggles). Two apps, "Shramko Goggles Link for Android" and "Shramko Goggles
+Start a game or any app on your phone and see it in your DJI goggles. Order, set by the maintainer on 2026-12-13:
+**DJI Goggles 3 first, from an Android phone on an ordinary USB-C to USB-C cable** (no OTG adapter); DJI Goggles
+Integra (Goggles 2, experimental, on the same route) alongside, led by the author of the open Android app for it; DJI
+Goggles N3 last. N3 is not supported on a PC either, and phone support for it follows the N3 work of the main project.
+Why this order: [the route](#route-to-the-first-android-picture-in-goggles). Two apps, "Shramko Goggles Link for Android" and "Shramko Goggles
 Link for iPhone", share one UI and one list of our projects, so a person who installs one of them sees the whole
 family of tools for DJI goggles and how to join each.
 
@@ -26,10 +27,11 @@ programmers (entry points, done criteria, the hard parts).
 - *Goggles 3*: the phone is the USB host, as a PC is today. It has to do the main project's whole Goggles 3 chain:
   identify the goggles, switch on their service mode (temporary root), reach ADB, have our receiver on the goggles,
   forward its TCP port and stream to it. Each piece exists on a PC; nobody has shown the whole chain on a phone.
-  Open: which side becomes the USB host with a phone. DJI's own wired setup for Goggles 3 and DJI Fly puts the OTG
-  adapter on the goggles' side, so there the goggles are the host: the opposite of what we need. What a USB-C to
-  USB-C cable or an adapter on the phone's end gives is not published. Also open: whether the goggles' ADB asks a
-  new host for a key. A first Android app for this chain exists (lingxin14520/g3-console, AGPL-3.0), but it breaks
+  Cable: we want an ordinary USB-C to USB-C cable. One public test (goggles-bridge, 2026-11-08) had an Android phone
+  as the host of a Goggles 3 with the goggles' menu setting "OTG Wired Connection" on; the cable is not stated. The
+  goggles' own logs in the main project show that the order matters too: switched on with nothing plugged in, their
+  port becomes host after about 13 s. Stage M3.0 below tests both on our goggles. Also open: whether the goggles' ADB
+  asks a new host for a key. A first Android app for this chain exists (lingxin14520/g3-console, AGPL-3.0), but it breaks
   two of our rules (it scans command ids, and sends JPEG to its own receiver): read it, do not copy it.
 - *Integra and Goggles 2*: the other way round. In DJI Virtual Flight the goggles are the USB host and the phone is
   a USB accessory (Android Open Accessory, accessory "DJI / com.dji.logiclink"); the phone sends DUML video packets.
@@ -57,44 +59,62 @@ tested by us.
 Decided on 2026-12-13 from [the research of that day](research/android-to-goggles-2026-12-13.md) (data with sources:
 [JSON](research/android-to-goggles-2026-12-13.json)). Nothing below has been run on goggles by us yet.
 
-**Integra first, with Goggles 2 alongside.** Three reasons:
+**Goggles 3 first** (the maintainer's order since 2026-12-13, evening). Three reasons:
 
-1. Nothing is installed or changed on the goggles. DJI's own Virtual Flight mode takes the video: no service mode, no
-   ADB, no receiver to deploy. Far fewer ways to leave the goggles in a bad state.
-2. Open Android code already exists and its author reports it working on Integra. We add the main project's guard and
-   tests instead of starting from zero, and the author offered to lead this track.
-3. The main project's PC route to Integra already has that guard (`orchestrator/bridge_goggles2.py`), so the rules
-   and their tests are known; they only need a Kotlin port.
+1. The maintainer has an Android phone and Goggles 3 on the desk, so every merged step can be checked on hardware in
+   the maintainer's lab at once (the lab steps are listed under the table).
+2. The whole chain already runs on Goggles 3 from a PC in the main project, live-tested release after release: every
+   step and its safety rule exists in code (`orchestrator/duml.py`, `goggles_usb.py`, `service_mode.py`,
+   `deploy_goggles3.py`). The phone repeats those steps; it does not invent new ones.
+3. An ordinary cable looks possible: a phone has been the host of a Goggles 3 in one public test, with the goggles'
+   "OTG Wired Connection" setting on, and DJI itself names a USB-C to USB-C data cable for phones.
 
-Risks: later firmware may drop Virtual Flight; whether the phone route needs the main project's frame-size cap is
-unknown, so the cap stays until a lab run answers it.
+Risks: the phone does what the PC program does to the goggles (service mode, which is a temporary root, and the
+receiver start, which today also sets SELinux permissive and remounts `/vendor`), so there are more ways to leave the
+goggles in a bad state than on the Integra route; every such step is level `pro` and needs a goggles-safety review.
+Whether the main project's watchdog on the goggles restores them when the phone, not a PC, goes away is not checked.
+Which settings and order make the phone the host is checked in M3.0 before any code meets goggles.
 
-**Goggles 3 second.** The phone must do the PC program's whole 13-step chain (service mode, ADB, receiver, stream), the
-cable direction is unknown, and nobody has shown it from a phone with our rules. Its pieces are built and tested
-without goggles meanwhile: a fake receiver on a PC, the stream sender in Kotlin, ADB from phone to phone.
+**Integra and Goggles 2 alongside.** Nothing is installed or changed on these goggles (DJI's own Virtual Flight mode
+takes the video), open Android code exists ([YMirror](https://github.com/YLabs-FPV/YMirror), whose author reports it
+stable on Integra and offered to lead this track), and the main project's PC route already has the guard
+(`orchestrator/bridge_goggles2.py`) to port. Risks: later firmware may drop Virtual Flight; whether the phone route
+needs the frame-size cap is unknown, so the cap stays until a lab run answers it.
 **N3 last:** no Virtual Flight, root only on old firmware, and no phone-as-host code anywhere.
 
 | Stage | Goggles | Done means | Tasks | Who | Level |
 |---|---|---|---|---|---|
+| M3.0 | Goggles 3 | Which side is the USB host on an ordinary USB-C to USB-C cable, with the goggles' "OTG Wired Connection" on and off, goggles first or cable first; read-only, nothing sent | [g3-plain-cable-check](tasks/g3-plain-cable-check.md), [AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5) | maintainer's lab first, then testers | 20$-chat; core |
+| M3.1 | Goggles 3 | Goggles found by bus name, read-only; the app's USB screen also says whether the phone is host or device | [AndriiShramko/shramko-goggles-link-mobile#10](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/10) | contributors | agent-200 |
+| M3.2 | none | Test bed and Kotlin ports: the Goggles 3 DUML packets and their send gate, a fake receiver on a PC, the Eyepiece sender in Kotlin that passes it, ADB from phone to phone with Kadb | [g3-duml-kotlin](tasks/g3-duml-kotlin.md), [fake-receiver](tasks/fake-receiver.md), [eyepiece-sender](tasks/eyepiece-sender.md), [adb-usb-host](tasks/adb-usb-host.md) | contributors | agent-200, agent-100 |
+| M3.3 | Goggles 3 | The phone reads the goggles' identity (one packet, after review); design note for the rest of the chain, reviewed; g3-console compared with our rules | [g3-usb-handshake](tasks/g3-usb-handshake.md), [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) (part 1), [g3-console-review](tasks/g3-console-review.md) | contributors; pro | agent-200, pro, agent-100 |
+| M3.4 | Goggles 3 | Service mode, ADB, receiver start and stream from the phone, after approval; first on goggles the PC program prepared once | [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) (part 2) | pro, maintainer's review | pro |
+| M3.5 | Goggles 3 | Live checks by the maintainer's lab, then testers; an experimental APK, still a prototype | [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) | maintainer's lane, testers | core |
+| M2.2 | none (both routes) | Android app shell, APK built in CI | [AndriiShramko/shramko-goggles-link-mobile#7](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/7) | contributors | agent-200 |
+| M2.3 | none (both routes) | Screen capture and encoder to a file that passes `tools/check_h264.py` for both routes | [AndriiShramko/shramko-goggles-link-mobile#9](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/9), [check-h264](tasks/check-h264.md) | contributors | agent-200, agent-100 |
 | M2.1 | Integra, Goggles 2 | Owners ran YMirror and goggles2-android-bridge as they are and reported phones, firmware, cables; one lab run of YMirror built from source at a pinned commit | [test-integra-phone-apps](tasks/test-integra-phone-apps.md); lab run | testers; maintainer's lane | 20$-chat; core |
-| M2.2 | none | Android app shell, APK built in CI | [AndriiShramko/shramko-goggles-link-mobile#7](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/7) | contributors | agent-200 |
-| M2.3 | none | Screen capture and encoder to a file that passes `tools/check_h264.py` for both routes | [AndriiShramko/shramko-goggles-link-mobile#9](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/9), [check-h264](tasks/check-h264.md) | contributors | agent-200, agent-100 |
 | M2.4 | none (JVM tests) | Kotlin port of the Virtual Flight guard: allowlist, model gate, frame cap | [aoa-guard](tasks/aoa-guard.md) | contributors | agent-200 |
 | M2.5 | Integra, Goggles 2 | Design note reviewed; our app answers the accessory and sends only through the guard; YMirror's transport reused with its GPL-3.0 headers or rewritten from the protocol | [AndriiShramko/shramko-goggles-link-mobile#12](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/12) | YMirror's author if he leads the track, else the maintainer's lane | pro, core |
 | M2.6 | Integra, Goggles 2 | Goggles-safety review approved; live checks on Integra, then Goggles 2; an experimental APK, still a prototype | [AndriiShramko/shramko-goggles-link-mobile#12](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/12) | maintainer's lane, testers | core |
-| M3.1 | Goggles 3 | Who is the USB host per cable; goggles found by bus name, read-only | [AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5), [AndriiShramko/shramko-goggles-link-mobile#10](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/10) | testers; contributors | 20$-chat, agent-200 |
-| M3.2 | none | Test bed: fake receiver on a PC, Eyepiece sender in Kotlin that passes it, ADB from phone to phone with Kadb | [fake-receiver](tasks/fake-receiver.md), [eyepiece-sender](tasks/eyepiece-sender.md), [adb-usb-host](tasks/adb-usb-host.md) | contributors | agent-100, agent-200 |
-| M3.3 | Goggles 3 | Design note for the phone chain, reviewed; g3-console compared with our rules | [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) (part 1), [g3-console-review](tasks/g3-console-review.md) | pro; contributors | pro, agent-100 |
-| M3.4 | Goggles 3 | Service mode, ADB, receiver start and stream from the phone, after approval; first on goggles the PC program prepared once | [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) (part 2) | pro, maintainer's review | pro |
-| M3.5 | Goggles 3 | Live checks by the maintainer's lab and testers | [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) | maintainer's lane, testers | core |
 | M5.1 | N3 | Read-only look: who is the USB host with an N3 | [n3-phone-usb-look](tasks/n3-phone-usb-look.md) | testers | 20$-chat |
 | M5.2 | N3 | Follows the main project's N3 work | later | | |
 
-M2.2, M2.3, M2.4, M3.1, M3.2 and M3.3 can all start today and in parallel. **Core lane:** the maintainer's own agents
-take the stages marked "core" (lab runs and live checks need the maintainer's goggles and are never run by
-contributors' agents). If a stage on the core path has no taker, the maintainer's lane does it and says so in the task
-first, so nobody works on the same thing twice. Everything that sends to goggles is level `pro` and needs a separate
-goggles-safety review.
+M2.2, M2.3, M2.4, M3.1, M3.2 and the design note of M3.3 can all start today and in parallel; M3.0 needs only
+goggles, a phone and a cable. **Core lane:** the maintainer's own agents take the stages marked "core" (lab runs and
+live checks need the maintainer's goggles and are never run by contributors' agents). If a stage on the core path has
+no taker, the maintainer's lane does it and says so in the task first, so nobody works on the same thing twice.
+Everything that sends to goggles is level `pro` and needs a separate goggles-safety review.
+
+**How work reaches the goggles.** Contributors and their agents write and test code without goggles; the maintainers
+review it, merge it, build the APK from that commit in CI and check it on the lab's Android phone and Goggles 3. Each
+lab step starts only when the code it needs is merged and reviewed, and its result is written into the task:
+
+1. M3.0: the cable check, read-only, by hand ([g3-plain-cable-check](tasks/g3-plain-cable-check.md)). Possible today.
+2. After [#7](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/7) and [#10](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/10): the debug APK lists the goggles by bus name and says whether the phone is the host.
+3. After [g3-duml-kotlin](tasks/g3-duml-kotlin.md) and [g3-usb-handshake](tasks/g3-usb-handshake.md) and their
+   goggles-safety review: "Read identity" on the lab's goggles (one packet).
+4. After the design note of [#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) is approved: service mode and ADB from the phone, then the receiver and the stream,
+   each first on the lab's goggles, one step per run, with the main project's way back to the stock state ready.
 
 ## Architecture
 
@@ -164,8 +184,8 @@ Each milestone lists its tasks (issues) and what "done" means. No dates.
 |---|---|---|
 | **M0 Prototype UI** (this repository's start) | Six screens, four languages, `ecosystem.json`, banner "Prototype: does not stream yet", CI check green | done; polish: [AndriiShramko/shramko-goggles-link-mobile#6](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/6), [AndriiShramko/shramko-goggles-link-mobile#4](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/4) |
 | **M1 Way B guide and community tests** | Step-by-step guides for Android and iPhone through a computer, and at least one report per goggles model from people who tried | [AndriiShramko/shramko-goggles-link-mobile#2](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/2), [AndriiShramko/shramko-goggles-link-mobile#3](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/3) |
+| **M3 Android to Goggles 3 over an ordinary USB-C cable** (stages M3.0-M3.5; first in order since 2026-12-13) | The cable check answered; an APK finds Goggles 3 by bus name read-only, then (after the goggles-safety review) reaches service mode and ADB and streams to our receiver; checked live by testers | [g3-plain-cable-check](tasks/g3-plain-cable-check.md), [AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5), [AndriiShramko/shramko-goggles-link-mobile#10](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/10), [g3-duml-kotlin](tasks/g3-duml-kotlin.md), [g3-usb-handshake](tasks/g3-usb-handshake.md), [fake-receiver](tasks/fake-receiver.md), [eyepiece-sender](tasks/eyepiece-sender.md), [adb-usb-host](tasks/adb-usb-host.md), [g3-console-review](tasks/g3-console-review.md), [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) |
 | **M2 Android to Integra and Goggles 2** (stages M2.1-M2.6) | An APK that wraps `ui/`, captures the screen and, as a USB accessory in DJI Virtual Flight, sends only allowlisted packets with a frame-size cap; goggles-safety review; checked live on Integra | [test-integra-phone-apps](tasks/test-integra-phone-apps.md), [AndriiShramko/shramko-goggles-link-mobile#7](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/7), [AndriiShramko/shramko-goggles-link-mobile#9](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/9), [check-h264](tasks/check-h264.md), [aoa-guard](tasks/aoa-guard.md), [AndriiShramko/shramko-goggles-link-mobile#12](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/12) |
-| **M3 Android to Goggles 3 over a cable** (stages M3.1-M3.5) | The same APK finds Goggles 3 by bus name read-only, then (after the goggles-safety review) reaches service mode and ADB and streams to our receiver; checked live by testers | [AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5), [AndriiShramko/shramko-goggles-link-mobile#10](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/10), [fake-receiver](tasks/fake-receiver.md), [eyepiece-sender](tasks/eyepiece-sender.md), [adb-usb-host](tasks/adb-usb-host.md), [g3-console-review](tasks/g3-console-review.md), [AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11) |
 | **M4 iPhone through a computer** | iPhone app that wraps `ui/` (unsigned CI build), a broadcast extension, and the computer side that receives the phone's stream; the cable question answered by research | [AndriiShramko/shramko-goggles-link-mobile#8](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/8), [AndriiShramko/shramko-goggles-link-mobile#14](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/14), [AndriiShramko/shramko-goggles-link#287](https://github.com/AndriiShramko/shramko-goggles-link/issues/287) (main project), [AndriiShramko/shramko-goggles-link-mobile#13](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/13) |
 | **M5 N3** | Read-only look first; then the phone follows the main project's N3 work | [n3-phone-usb-look](tasks/n3-phone-usb-look.md) |
 | **M6 Packaging and stores** | Signed builds, store listings (Google Play, App Store, F-Droid if possible), privacy texts, update path | later tasks |
@@ -232,8 +252,9 @@ maintainer.
 
 ## Open questions
 
-1. Phone plus Goggles 3: who becomes the USB host with a C-to-C cable or an adapter on the phone's end? DJI's own
-   setup puts the adapter on the goggles. ([AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5))
+1. Phone plus Goggles 3 on an ordinary USB-C to USB-C cable: which goggles setting ("OTG Wired Connection") and
+   which order of steps make the phone the USB host? One public test says the setting does it; not checked by us.
+   ([g3-plain-cable-check](tasks/g3-plain-cable-check.md), [AndriiShramko/shramko-goggles-link-mobile#5](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/5))
 2. Does the Goggles 3 ADB ask a new host such as a phone for key approval? ([AndriiShramko/shramko-goggles-link-mobile#11](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/11); [adb-usb-host](tasks/adb-usb-host.md) shows the Android side)
 3. Can a phone hardware encoder meet the receiver's encoder requirements, one slice and one reference frame
    included? ([AndriiShramko/shramko-goggles-link-mobile#9](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/9), [check-h264](tasks/check-h264.md))
