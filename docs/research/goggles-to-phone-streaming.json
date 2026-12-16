@@ -1,0 +1,135 @@
+{
+ "schema": 1,
+ "title": "Goggles to phone and PC over USB: research and design",
+ "date": "2026-12-16",
+ "method": "public sources and read-only GitHub API calls; nothing run on goggles or phones; every claim of a third-party project is its author's claim, not checked by us",
+ "summary": "docs/research/goggles-to-phone-streaming.md",
+ "facts": [
+  {
+   "id": "G-F1",
+   "topic": "current-generation-reverse",
+   "claim": "third-eye (MIT): on Goggles 3 the goggles are the USB host and the phone/board is the device; a Linux board impersonates the phone via USB Raw Gadget, transports AOA 2.0 or an Apple role swap into iAP2; output H.264 Annex-B 1920x1080 at 30 fps, record with -c copy; no control over resolution or frame rate, bitrate not given",
+   "source": "https://github.com/wllm-rbnt/third-eye",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "README"
+  },
+  {
+   "id": "G-F2",
+   "topic": "current-generation-reverse",
+   "claim": "third-eye's iOS transport needs no MFi coprocessor: on this link the goggles are the party that authenticates and the host only verifies; this refines the iPhone verdict of mobile issue #18",
+   "source": "https://github.com/wllm-rbnt/third-eye/blob/main/PROTOCOL.md",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "doc"
+  },
+  {
+   "id": "G-F3",
+   "topic": "old-generation-reverse",
+   "claim": "voc-poc (MIT, 488 stars): on the old DJI FPV Goggles / V2 the goggles are a USB device; send magic packet 0x524d5654 to Bulk-OUT and read H.264 from Bulk-IN; on Windows the Bulk endpoint needs a WinUSB driver via Zadig (the libwdi/WinUSB track our main project uses); 40+ forks and C/C++/Go/JS ports; seeded WideFPV, CosmoStreamer, CosmoStreamer-NG, DigiView-SBC, fpv-dvca",
+   "source": "https://github.com/fpv-wtf/voc-poc",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "README"
+  },
+  {
+   "id": "G-F4",
+   "topic": "current-generation-reverse",
+   "claim": "goggle-3-liveview (MIT): uses the goggles setting OTG Wired Connection plus LiveView sharing; the goggles appear as a USB network adapter (RNDIS) and send UDP from 192.168.60.2:9003; preview 1080p, records H.264/H.265 at three quality levels; its note says FPS/resolution/bitrate describe the video processed by the computer, not the radio link",
+   "source": "https://github.com/knpuma/goggle-3-liveview",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "README"
+  },
+  {
+   "id": "G-F5",
+   "topic": "bitrate",
+   "claim": "gogglecast (GPL-3.0-or-later): about 30 fps is the goggles' own encode mode, not the app's choice; up to 59/60 fps only when the goggles send it; H.264 passthrough decoded with VideoToolbox via a libusb daemon",
+   "source": "https://github.com/Kristian-Buriasco/gogglecast",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "README"
+  },
+  {
+   "id": "G-F6",
+   "topic": "current-generation-reverse",
+   "claim": "DJI-Unchained-VOC (Apache-2.0): Android receiver for Goggles N3 wired live view with O4 Air Unit Pro or Avata 2; Android Open Accessory discovery; H.264 on port 0x574a with incremental logiclink framing; hardware decode; lossless MP4 remux of the original stream (no re-encode); no INTERNET permission, no root; protocol pinned to samuelsadok/dji_protocol; 14 merged PRs",
+   "source": "https://github.com/jtm2kfpv-git/DJI-Unchained-VOC",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "README"
+  },
+  {
+   "id": "G-F7",
+   "topic": "protocol",
+   "claim": "samuelsadok/dji_protocol (no licence stated): for N3 the iOS role is by MFi, interface 1 alt 1, DUML plus video on port 22346; N3 needs two DUML start commands repeated every 5 s; raw H.264, size not named",
+   "source": "https://github.com/samuelsadok/dji_protocol",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "doc"
+  },
+  {
+   "id": "G-F8",
+   "topic": "bitrate",
+   "claim": "every public USB or Wi-Fi reverse gives 1080p30; the main project's plan says the goggles' liveview branch seems to cut the picture below what the goggles show - the 'weak DJI quality' to beat; DJI's own liveview is weak (main issue #229)",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/goggles-to-device/PLAN.md",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "doc"
+  },
+  {
+   "id": "G-F9",
+   "topic": "bitrate",
+   "claim": "the air unit can give far more than the liveview: O4 Air Unit Pro does 1080p at 30/48/50/60/100 fps, and with Goggles 3 + Avata 2 the link maximum is 60 Mbps (DJI specs; 100/130 Mbps look like recording rates on the unit, not the link); the main project's Track B taps this stream inside the goggles, clean of OSD",
+   "source": "https://www.dji.com/o4-air-unit/specs",
+   "read": "2026-12-16",
+   "confidence": "medium",
+   "how": "vendor page"
+  },
+  {
+   "id": "G-F10",
+   "topic": "bitrate",
+   "claim": "E420Z Goggles Stream (in E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP, AGPL-3.0-or-later): goggles to PC up to 60 Mbps through the N3 root method",
+   "source": "https://github.com/E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP",
+   "read": "2026-12-16",
+   "confidence": "medium",
+   "how": "doc"
+  },
+  {
+   "id": "G-F11",
+   "topic": "bitrate",
+   "claim": "YMirror (phone to goggles, GPL-3.0): MediaProjection at 1920x1080 into MediaCodec with a default bitrate of 16 Mbps - the sender sets the bitrate in the phone-to-goggles direction",
+   "source": "https://github.com/YLabs-FPV/YMirror",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "code"
+  },
+  {
+   "id": "G-F12",
+   "topic": "gaps",
+   "claim": "no public USB-video reverse exists for Goggles 2 or Integra yet; they need a USB capture of DJI Fly talking to the goggles (usbmon on a rooted phone, a hardware analyser, or a gadget board like third-eye)",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/goggles-to-device/PLAN.md",
+   "read": "2026-12-16",
+   "confidence": "medium",
+   "how": "doc"
+  },
+  {
+   "id": "G-F13",
+   "topic": "licences",
+   "claim": "licences read 2026-12-16: third-eye MIT, goggle-3-liveview MIT, voc-poc and fpvout-* MIT, o3-usb-decoder MIT, DJI-Unchained-VOC Apache-2.0, gogglecast GPL-3.0-or-later, YMirror/goggles2-android-bridge/goggles-bridge GPL-3.0-only, dji_protocol none stated, SquirrelCast closed source",
+   "source": "https://github.com/wllm-rbnt/third-eye",
+   "read": "2026-12-16",
+   "confidence": "high",
+   "how": "repo page"
+  },
+  {
+   "id": "G-F14",
+   "topic": "design-gap",
+   "claim": "no public project implements an auto-adjusting bitrate for either USB direction; the receiving apps do not control the stream's bitrate (the goggles decide), and the phone-to-goggles apps use a fixed default (16 Mbps in YMirror); the design in the summary adds a selectable-plus-auto BitrateController on top of the main project's copy-by-default PC pipeline",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/goggles-to-device/PLAN.md",
+   "read": "2026-12-16",
+   "confidence": "medium",
+   "how": "search"
+  }
+ ]
+}
