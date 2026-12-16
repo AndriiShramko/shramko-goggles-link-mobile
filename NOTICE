@@ -6,9 +6,13 @@ Part of the Shramko Goggles Link family. The main project, Shramko Goggles Link
 (https://github.com/AndriiShramko/shramko-goggles-link), has the same license, so code and protocol knowledge
 move between the two repositories freely, with the authors kept.
 
-This repository holds a prototype user interface (ui/) and brand masters (brand/). It contains no third-party code
-and no binaries from other projects yet. When code of another project is reused, it is listed here with its
-copyright, license and role, and its own license headers stay in the files. Planned reuse and its licenses are in
+This repository holds a prototype user interface (ui/) and brand masters (brand/). When code of another project is
+reused, it is listed here with its copyright, license and role, and its own license headers stay in the files.
+Third-party code reused so far: tools/goggles_liveview_recv.py is adapted from goggle-3-liveview (FPV Studio),
+https://github.com/knpuma/goggle-3-liveview — Copyright (c) 2026 FPV Studio and Goggle 3 LiveView contributors,
+SPDX AGPL-3.0-only; its LiveView UDP session/reassembly logic (LiveProtocol.cs) and UDP receive loop
+(UdpVideoReceiver.cs) are ported to Python and the adapted file keeps the AGPL-3.0-only header and the upstream
+copyright (see docs/goggles-to-mac-liveview.md). Planned reuse and its licenses are in
 docs/plan.md ("Reuse and credit"); for example goggles-bridge (Ammaar-Alam) is GPL-3.0-only: files taken from it
 keep that license and their headers.
 
