@@ -34,12 +34,20 @@ Prototype: [ui/](ui/README.md).
   iPhone to a Mac (the Mac's own AirPlay Receiver) or to a Windows or Linux PC (an AirPlay receiver such as
   [UxPlay](https://github.com/FDH2/UxPlay)), then Shramko Goggles Link streams the computer screen. Testers wanted:
   [the iPhone test task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/3).
-- **Can I plug my phone straight into the goggles with a USB-C cable?** Not yet. It is the main research of this
-  project. For Goggles 3 the phone would have to do what the PC program does (the goggles' service mode and our
-  receiver on the goggles); nobody has shown that whole chain on a phone yet.
+- **Can I plug my phone straight into the goggles with a USB-C cable?** Not with our apps yet. For Integra and
+  Goggles 2, other people's open apps already do it through DJI Virtual Flight (next question). For Goggles 3 the
+  phone would have to do what the PC program does (the goggles' service mode and our receiver on the goggles);
+  nobody has shown that whole chain on a phone with our safety rules yet. Our order since 2026-12-13: Goggles 3
+  first, on an ordinary USB-C to USB-C cable, with Integra alongside, then N3
+  ([the route](docs/plan.md#route-to-the-first-android-picture-in-goggles)). First step, no code: which side becomes
+  the USB host on that cable ([g3-plain-cable-check](docs/tasks/g3-plain-cable-check.md)).
 - **Does a phone work with DJI Goggles Integra?** DJI's own Virtual Flight app streams from a phone into Integra and
-  Goggles 2: the goggles act as the USB host and the phone as a USB accessory. An open Android app for that route is
-  [a task here](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/12); it does not exist yet.
+  Goggles 2: the goggles act as the USB host and the phone as a USB accessory. Two open Android apps use that route:
+  [YMirror](https://github.com/YLabs-FPV/YMirror) (its author reports it stable on Integra) and
+  [goggles2-android-bridge](https://github.com/devilcg/goggles2-android-bridge) (Goggles 2). They are not ours and
+  not tested by us, and they lack the main project's safety guard (for example a limit on frame size):
+  [try them and tell us](docs/tasks/test-integra-phone-apps.md). Our app builds on that route with the guard:
+  [the task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/12).
 - **Will there be an iPhone app that connects by cable?** Probably not as a store app: iPhone apps cannot talk to
   arbitrary USB devices (Apple's rules). This is [being researched](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/13);
   the iPhone app starts with the path through a computer.
@@ -52,7 +60,7 @@ Prototype: [ui/](ui/README.md).
 
 | | How | State |
 |---|---|---|
-| **A. Cable to the goggles** | The phone talks to the goggles itself over USB-C. Goggles 3: the phone is the USB host, like a PC, and starts our receiver on the goggles. Integra and Goggles 2: the goggles in DJI Virtual Flight are the USB host and the phone is a USB accessory. | Research and code tasks; nothing streams yet |
+| **A. Cable to the goggles** | The phone talks to the goggles itself over USB-C. Goggles 3: the phone is the USB host, like a PC, and starts our receiver on the goggles. Integra and Goggles 2: the goggles in DJI Virtual Flight are the USB host and the phone is a USB accessory. | Our apps: research and code tasks, nothing streams yet. Integra and Goggles 2: other people's open Android apps exist, not tested by us |
 | **B. Through a computer** | The phone's screen is shown on a PC or Mac (Android: scrcpy; iPhone: an AirPlay receiver), and Shramko Goggles Link streams that screen to the goggles. | Maybe possible today with no new code; not tested by us, testers wanted |
 
 ## Status per phone and goggles
@@ -61,7 +69,7 @@ Nothing here is checked on real goggles yet. "Research" means the route is studi
 
 | | DJI Goggles 3 | DJI Goggles Integra | DJI Goggles 2 | DJI Goggles N3 |
 |---|---|---|---|---|
-| Android, cable (A) | research | research (Virtual Flight route) | research, experimental | not supported yet |
+| Android, cable (A) | first on the route: cable check and code tasks, nothing streams yet | alongside; open apps by others exist, not tested by us | with Integra, experimental | last on the route; read-only look wanted |
 | Android, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | not supported yet |
 | iPhone, cable (A) | research: Apple's rules may block it | research: Apple's rules may block it | research | not supported yet |
 | iPhone, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | not supported yet |
@@ -99,7 +107,7 @@ entry points, milestones), then take a task with
 or [`level: pro`](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues?q=is%3Aopen+label%3A%22level%3A+pro%22).
 Code that talks to goggles goes through a separate goggles-safety review.
 
-**Your next step:** open [the umbrella task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1), pick one task, comment "I'm taking it", fork, and open
+**Your next step:** open [the umbrella task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1) or [all tasks by level](docs/tasks/README.md), pick one task, comment "I'm taking it", fork, and open
 a pull request with a DCO sign-off (`git commit -s`). How: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 We credit every contributor: in [CONTRIBUTORS.md](CONTRIBUTORS.md) and in the Community tab of the Shramko Goggles

@@ -1,0 +1,749 @@
+{
+ "schema": 1,
+ "title": "Android phone to DJI goggles: open source on the gaps of the 2026-12-11 research",
+ "date": "2026-12-13",
+ "method": "public sources and read-only GitHub API calls; nothing run on goggles or phones; every claim of a third-party project is its author's claim, not checked by us",
+ "summary": "docs/research/android-to-goggles-2026-12-13.md",
+ "gaps": [
+  {
+   "id": "G1",
+   "gap": "An open Android app for Integra and Goggles 2 (YMirror, GPL-3.0) was published on 2026-12-11 after the research; plan and task #12 still treated the route as new work.",
+   "now": "route M2 builds on it; task #12 rewritten; tester task test-integra-phone-apps"
+  },
+  {
+   "id": "G2",
+   "gap": "A second open Android app for Goggles 2 (devilcg/goggles2-android-bridge, GPL-3.0) and an Android app for Goggles 3 (lingxin14520/g3-console, AGPL-3.0) exist; neither was known.",
+   "now": "listed as references; g3-console reviewed by reading in task g3-console-review"
+  },
+  {
+   "id": "G3",
+   "gap": "DJI Goggles N3 was not researched.",
+   "now": "part N3 of the research; N3 comes last (M5); read-only owner task n3-phone-usb-look"
+  },
+  {
+   "id": "G4",
+   "gap": "Goggles 3 from a phone as USB host: no practical data; the cable and ADB key questions open.",
+   "now": "M3.1 tasks (#5, #10); DJI's own wired setup puts the OTG adapter on the goggles' side, so the phone-end adapter is the case to test"
+  },
+  {
+   "id": "G5",
+   "gap": "No way to test the Goggles 3 chain without goggles.",
+   "now": "M3.2 test bed: fake-receiver, eyepiece-sender, adb-usb-host (one Android phone as host, another as the device)"
+  },
+  {
+   "id": "G6",
+   "gap": "Tasks too big or vague to start: #11, #12, #9, #10.",
+   "now": "#11 and #12 cut into stages with their own tasks; #9 split (check-h264); #10 kept for the host case"
+  },
+  {
+   "id": "G7",
+   "gap": "New issues are capped (5 a day, 15 a week, both maintainer accounts); the week is used up.",
+   "now": "new tasks are files in docs/tasks/ listed in #1; the maintainer opens them as issues when the cap allows"
+  }
+ ],
+ "route": {
+  "first": "DJI Goggles Integra, with Goggles 2 alongside: the DJI Virtual Flight route (goggles are the USB host, the phone is an Android Open Accessory)",
+  "why_first": [
+   "Open Android code already sends a picture over this route: YMirror (Integra and Goggles 2, per its author) and devilcg/goggles2-android-bridge (Goggles 2, per its author). Not tested by us.",
+   "Nothing is installed or changed on the goggles: no service mode, no ADB, no files; the goggles leave the mode when casting stops. The known risk is a frame that is too large (black screen until a power cycle), which our guard caps.",
+   "The maintainer's lab has an Integra for a live check, and the PC program already streams to Integra over the same mode."
+  ],
+  "second": "DJI Goggles 3: phone as USB host, service mode, ADB (Kadb), our receiver, Eyepiece protocol. One open Android app (g3-console) claims the chain but breaks our safety rules; every step needs a test bed and a goggles-safety review.",
+  "last": "DJI Goggles N3: needs everything Goggles 3 needs, the only shown root is closed on firmware 01.00.11.00 and 01.00.13.00, nobody has shown a phone as USB host to an N3, and the main project does not support N3 yet.",
+  "order_update": "2026-12-13 evening, set by the maintainer: DJI Goggles 3 first, from an Android phone on an ordinary USB-C to USB-C cable (no OTG adapter); Integra and Goggles 2 alongside; N3 last. First step: g3-plain-cable-check (M3.0), then g3-duml-kotlin (M3.2) and g3-usb-handshake (M3.3). See facts D-F1 to D-F8."
+ },
+ "unknowns": [
+  {
+   "question": "Which Android phones and versions work with YMirror and devilcg's app on Integra and Goggles 2",
+   "smallest_safe_test": "an owner runs the app as it is and reports; nothing is installed on the goggles",
+   "task": "test-integra-phone-apps"
+  },
+  {
+   "question": "Cable for the Virtual Flight route: USB-C to USB-C or an OTG adapter on the goggles (the two apps disagree)",
+   "smallest_safe_test": "same phone, both cables, report which shows a picture",
+   "task": "test-integra-phone-apps"
+  },
+  {
+   "question": "Does the phone (AOA) route have a frame-size limit like the PC route (black screen at large keyframes)",
+   "smallest_safe_test": "never by raising a cap blind; only under our guard with a stepwise cap in a lab run",
+   "task": "#12 (M2.5 lab run)"
+  },
+  {
+   "question": "Goggles 3 on an ordinary USB-C to USB-C cable: which goggles setting ('OTG Wired Connection' on or off) and which order (goggles first or cable first) make the phone the USB host; N3 the same",
+   "smallest_safe_test": "read-only: adb shell dumpsys usb over wireless debugging, nothing sent to the goggles",
+   "task": "g3-plain-cable-check, #5, n3-phone-usb-look"
+  },
+  {
+   "question": "Does Goggles 3's adbd ask a new host (a phone) for its key",
+   "smallest_safe_test": "after the PC program put the goggles in service mode, the phone only connects ADB and reads the device state",
+   "task": "#11 (M3.3 design)"
+  },
+  {
+   "question": "Does starting our receiver on prepared Goggles 3 need the PC program's SELinux and /vendor steps again",
+   "smallest_safe_test": "read the main project's start path; answer in the design note before any phone code sends",
+   "task": "#11 (M3.3 design)"
+  },
+  {
+   "question": "Do phone hardware encoders give one slice and one reference frame per picture",
+   "smallest_safe_test": "record the phone screen to a file, check with tools/check_h264.py; no goggles",
+   "task": "#9, check-h264"
+  }
+ ],
+ "tasks_by_level": {
+  "level: 20$-chat": [
+   "#2",
+   "#3",
+   "#4",
+   "#5",
+   "test-integra-phone-apps",
+   "n3-phone-usb-look",
+   "research-check"
+  ],
+  "level: agent-100": [
+   "#6",
+   "check-h264",
+   "fake-receiver",
+   "g3-console-review"
+  ],
+  "level: agent-200": [
+   "#7",
+   "#8",
+   "#9",
+   "#10",
+   "#14",
+   "aoa-guard",
+   "eyepiece-sender",
+   "adb-usb-host"
+  ],
+  "level: pro": [
+   "#11",
+   "#12",
+   "#13"
+  ]
+ },
+ "facts": [
+  {
+   "id": "A-F1",
+   "topic": "integra-goggles2",
+   "claim": "YMirror GPL-3.0 (v3, no or-later wording), no SPDX headers in sources",
+   "source": "https://github.com/YLabs-FPV/YMirror",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "README, LICENSE, code"
+  },
+  {
+   "id": "A-F2",
+   "topic": "integra-goggles2",
+   "claim": "created 2026-10-11, pushed 2026-12-11, 0 stars, 0 issues, 0 PRs, no releases",
+   "source": "gh api repos/YLabs-FPV/YMirror",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "API"
+  },
+  {
+   "id": "A-F4",
+   "topic": "integra-goggles2",
+   "claim": "minSdk 29, targetSdk 36, version 0.1.0",
+   "source": "https://github.com/YLabs-FPV/YMirror/blob/main/android/app/build.gradle.kts",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "code"
+  },
+  {
+   "id": "A-F5",
+   "topic": "integra-goggles2",
+   "claim": "accessory filter DJI: com.dji.logiclink, WM160, com.dji.link",
+   "source": "https://github.com/YLabs-FPV/YMirror",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "code"
+  },
+  {
+   "id": "A-F7",
+   "topic": "integra-goggles2",
+   "claim": "MediaProjection at 1920x1080 into MediaCodec AVC High L4.2, no B-frames, I-frame every 1 s, default bitrate 16 Mbps (ScreenEncoder.kt)",
+   "source": "https://github.com/YLabs-FPV/YMirror",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "code"
+  },
+  {
+   "id": "A-F13",
+   "topic": "integra-goggles2",
+   "claim": "YMirror doc: AOA has no frame size limit; conflicts with our guard note (65 KB freeze)",
+   "source": "https://github.com/YLabs-FPV/YMirror/blob/main/docs/GOGGLES_PROTOCOL.md",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "doc"
+  },
+  {
+   "id": "A-F15",
+   "topic": "integra-goggles2",
+   "claim": "gaps vs our guard: no allowlist, no model check, no frame cap, no NAL/SPS check, 16 Mbps default, extra 3C/BC queries",
+   "source": "https://github.com/YLabs-FPV/YMirror",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "code"
+  },
+  {
+   "id": "A-F21",
+   "topic": "integra-goggles2",
+   "claim": "devilcg/goggles2-android-bridge tested Z Fold4 Android 16 to Goggles 2; says C-to-C fails",
+   "source": "https://github.com/devilcg/goggles2-android-bridge",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "README"
+  },
+  {
+   "id": "A-F23",
+   "topic": "integra-goggles2",
+   "claim": "DJI Virtual Flight maintenance ended 2024-03-21; Google Play listing not found",
+   "source": "https://apps.apple.com/app/id1541992396",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "vendor page"
+  },
+  {
+   "id": "A-F24",
+   "topic": "integra-goggles2",
+   "claim": "DJI Goggles 3 FAQ: no flight simulators",
+   "source": "https://www.dji.com/goggles-3/faq",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "vendor page"
+  },
+  {
+   "id": "B-F1",
+   "topic": "n3",
+   "claim": "N3 device id zv300, VID:PID 2ca3:0020, same as Goggles 3/Integra",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/research/n3/GOGGLES_N3.md",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read code/docs"
+  },
+  {
+   "id": "B-F2",
+   "topic": "n3",
+   "claim": "N3 bcdDevice 0504, no ADB-class interface stock, interfaces 3-7 vendor bulk ff/43/01",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/research/n3/GOGGLES_N3.md",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read docs"
+  },
+  {
+   "id": "B-F3",
+   "topic": "n3",
+   "claim": "N3 firmware series distinct from Goggles 3",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/n3-firmware.md",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read docs"
+  },
+  {
+   "id": "B-F4",
+   "topic": "n3",
+   "claim": "fw 1100/1300 ship UFIE-headed payloads resisting offline unpack",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/research/n3/N3_VERSION_MATRIX.md",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read docs"
+  },
+  {
+   "id": "B-F5",
+   "topic": "n3",
+   "claim": "fw 1100/1300 refuse the activation command before anything runs (ack=c0 body=d6)",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/issues/309",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read issues"
+  },
+  {
+   "id": "B-F6",
+   "topic": "n3",
+   "claim": "Sparrow2 Cortex-M7 AP + 5.8GHz SDR shared N3/G3 stack",
+   "source": "https://github.com/LAP87/OpenDJI",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "README"
+  },
+  {
+   "id": "B-F7",
+   "topic": "n3",
+   "claim": "N3 no Virtual Flight AOA; goggles are USB host, phone is AOA accessory for N3 camera feed",
+   "source": "https://github.com/1Basco/openfpvcast AGENTS.md",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read source doc"
+  },
+  {
+   "id": "B-F8",
+   "topic": "n3",
+   "claim": "PC-native N3 USB mode gated shut for video",
+   "source": "https://github.com/1Basco/openfpvcast",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "README claim"
+  },
+  {
+   "id": "B-F9",
+   "topic": "n3",
+   "claim": "N3 video to phone via LogicLink port 0x574A H.264 Annex-B, keepalive on 0x5749",
+   "source": "https://github.com/1Basco/openfpvcast",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "README claim"
+  },
+  {
+   "id": "B-F10",
+   "topic": "n3",
+   "claim": "LAP87/OpenDJI MIT, root via dji_blackbox RCE, N3 fw 0900 live",
+   "source": "https://github.com/LAP87/OpenDJI",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "gh api license + README"
+  },
+  {
+   "id": "B-F11",
+   "topic": "n3",
+   "claim": "E420Z app AGPL-3.0-or-later (LICENSE text confirms or-later)",
+   "source": "https://github.com/E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read LICENSE"
+  },
+  {
+   "id": "B-F12",
+   "topic": "n3",
+   "claim": "E420Z root session-only, never writes /system, writes /vendor and /data/local/tmp",
+   "source": "https://github.com/E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read README"
+  },
+  {
+   "id": "B-F13",
+   "topic": "n3",
+   "claim": "orchestrator/n3_adb.py uses log-export 0x19/0x31 shell command, gated refuse_usb, reverts via stock_usb.sh/reboot",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/orchestrator/n3_adb.py",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read source"
+  },
+  {
+   "id": "B-F14",
+   "topic": "n3",
+   "claim": "issue #7: cmd_id 0x64/adb_enable_pkt no-op on N3 zv300 fw 0500",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/issues/7",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read issue"
+  },
+  {
+   "id": "B-F15",
+   "topic": "n3",
+   "claim": "issue #293: on N3 firmware 01.00.04.00 a test build of the PC program enabled ADB and showed the Windows desktop and a simulator in the goggles (owner report)",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/issues/293",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read issue"
+  },
+  {
+   "id": "B-F16",
+   "topic": "n3",
+   "claim": "issue #309: fw 1300 DUML ok, ADB activation refused (1100/1300 wall)",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/issues/309",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read issue"
+  },
+  {
+   "id": "B-F17",
+   "topic": "n3",
+   "claim": "ArmasF31 PC->N3 over RNDIS, claims GRAP0 plane, OMX vc8000d tunnel, fw 0900 only",
+   "source": "https://github.com/ArmasF31/dji-goggles-n3-pc-stream",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read README"
+  },
+  {
+   "id": "B-F18",
+   "topic": "n3",
+   "claim": "E420Z Goggles Stream feature: goggles->PC up to 60Mbps via same root method",
+   "source": "https://github.com/E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read README"
+  },
+  {
+   "id": "B-F19",
+   "topic": "n3",
+   "claim": "openfpvcast MIT, Kotlin Capacitor plugin implements AOA transport for N3",
+   "source": "https://github.com/1Basco/openfpvcast",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "gh api + README/AGENTS.md"
+  },
+  {
+   "id": "B-F20",
+   "topic": "n3",
+   "claim": "OpenDJI argues AOA wrong protocol for mobile host; proposes Orange Pi5 or WebUSB web app instead",
+   "source": "https://github.com/LAP87/OpenDJI findings/mobile-otg-aoa.md",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read doc"
+  },
+  {
+   "id": "B-F21",
+   "topic": "n3",
+   "claim": "main repo N3 experimental tools off by default, never write /system, picture not confirmed from released build itself",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/warnings.md",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read docs"
+  },
+  {
+   "id": "C-F1",
+   "topic": "goggles3",
+   "claim": "g3-console has an Android app doing DUML enable, ADB over USB host, Natartos start and screen cast to Goggles 3",
+   "source": "https://github.com/lingxin14520/g3-console",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "README + code"
+  },
+  {
+   "id": "C-F2",
+   "topic": "goggles3",
+   "claim": "DUML bulk interface found by bulk OUT ep 4 / IN ep 5; claimInterface; handshake waits for </dji>; enable 0x64",
+   "source": "https://github.com/lingxin14520/g3-console/blob/main/android-app/app/src/main/java/com/g3console/mobile/usb/DumlAdbEnabler.kt",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read code"
+  },
+  {
+   "id": "C-F6",
+   "topic": "goggles3",
+   "claim": "DJI wired link to a phone: OTG cable in goggles USB-C plus data cable to phone, DJI Fly; Wi-Fi sharing exists for DJI Fly",
+   "source": "https://www.uplinkimaging.com/pages/stream-dji-goggles-3-to-phone",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "vendor-derived page"
+  },
+  {
+   "id": "C-F9",
+   "topic": "goggles3",
+   "claim": "toolya README has no Android mention; issue #5 is an experimental WebCodecs Eyepiece stream panel",
+   "source": "https://github.com/grom-labs/toolya",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "README + issues"
+  },
+  {
+   "id": "C-F13",
+   "topic": "goggles3",
+   "claim": "Kadb supports ADB over Android USB Host API with tcpForward",
+   "source": "https://github.com/flyfishxu/Kadb",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read code + docs"
+  },
+  {
+   "id": "C-F14",
+   "topic": "goggles3",
+   "claim": "dadb physical devices need an adb server",
+   "source": "https://github.com/mobile-dev-inc/dadb",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "README"
+  },
+  {
+   "id": "C-F15",
+   "topic": "goggles3",
+   "claim": "libadb-android dual licence GPL-3.0-or-later OR Apache-2.0; TCP/Wireless only",
+   "source": "https://github.com/MuntashirAkon/libadb-android",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "COPYING + README"
+  },
+  {
+   "id": "C-F19",
+   "topic": "goggles3",
+   "claim": "YMirror ScreenEncoder: MAX_B_FRAMES 0, LATENCY 1, I-frame 1 s, sync request, SPS/PPS prepend",
+   "source": "https://github.com/YLabs-FPV/YMirror",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read code"
+  },
+  {
+   "id": "C-F20",
+   "topic": "goggles3",
+   "claim": "MediaFormat has no slice or AUD key; B-frames, latency, prepend header, repeat-previous-frame exist",
+   "source": "https://developer.android.com/reference/android/media/MediaFormat",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "docs"
+  },
+  {
+   "id": "C-F21",
+   "topic": "goggles3",
+   "claim": "scrcpy SurfaceEncoder: I-frame interval 10 s, repeat-previous-frame set, KEY_LATENCY 1, KEY_PRIORITY 0, no profile, B-frame or slice setting",
+   "source": "https://github.com/Genymobile/scrcpy",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "read code"
+  },
+  {
+   "id": "D-F1",
+   "topic": "goggles3-plain-cable",
+   "claim": "An Android 16 phone was USB host and power source of a retail Goggles 3 (fw 01.00.08.00) with the goggles' setting 'OTG Wired Connection' on; goggles enumerated as 2ca3:0020 with the PC interfaces, no AOA; cable type not stated",
+   "source": "https://github.com/Ammaar-Alam/goggles-bridge/blob/main/docs/research/GOGGLES3.md",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "third-party test notes, test of 2026-11-08"
+  },
+  {
+   "id": "D-F2",
+   "topic": "goggles3-plain-cable",
+   "claim": "In that test the phone's role swap (dumpsys usb set-port-roles, source device and sink device) failed; the port stayed host",
+   "source": "https://github.com/Ammaar-Alam/goggles-bridge/blob/main/docs/research/GOGGLES3.md",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "third-party test notes"
+  },
+  {
+   "id": "D-F3",
+   "topic": "goggles3-plain-cable",
+   "claim": "DJI's Goggles 3 FAQ names a USB-C to USB-C data cable for phones and an OTG cable on 'the designated interface of the goggles', without naming the port",
+   "source": "https://www.dji.com/goggles-3/faq",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "vendor FAQ text"
+  },
+  {
+   "id": "D-F4",
+   "topic": "goggles3-plain-cable",
+   "claim": "DJI's N3 FAQ: enable 'OTG Wired Connection to Mobile Device' if the phone is not recognised; turn it off when not connected to avoid affecting flight performance",
+   "source": "https://www.dji.com/global/goggles-n3/faq",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "vendor FAQ text"
+  },
+  {
+   "id": "D-F5",
+   "topic": "goggles3-plain-cable",
+   "claim": "Goggles 3 switched on with nothing plugged in put their USB-C port into host role about 13 s later and kept it when a PC cable came in; switched on with the cable in, device role",
+   "source": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/STATUS.md#why-120-exists",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "goggles' own kernel and boot logs, main project"
+  },
+  {
+   "id": "D-F6",
+   "topic": "goggles3-plain-cable",
+   "claim": "g3-console's README claims a 'double-ended Type-C' cable; its code only looks for 2CA3:0020 in UsbManager's device list and has no role handling; no field report",
+   "source": "https://github.com/lingxin14520/g3-console",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "README and code"
+  },
+  {
+   "id": "D-F7",
+   "topic": "goggles3-plain-cable",
+   "claim": "UsbManager.getDeviceList() is empty unless the phone is in USB host mode",
+   "source": "https://developer.android.com/reference/android/hardware/usb/UsbManager",
+   "read": "2026-12-13",
+   "confidence": "high",
+   "how": "Android docs"
+  },
+  {
+   "id": "D-F8",
+   "topic": "goggles3-plain-cable",
+   "claim": "The sticky USB_STATE broadcast carries host_connected, true when the port's data role is host (AOSP UsbDeviceManager)",
+   "source": "https://cs.android.com/android/platform/superproject/+/main:frameworks/base/services/usb/java/com/android/server/usb/UsbDeviceManager.java",
+   "read": "2026-12-13",
+   "confidence": "medium",
+   "how": "AOSP source, not run on a phone"
+  }
+ ],
+ "projects": [
+  {
+   "repo": "YLabs-FPV/YMirror",
+   "url": "https://github.com/YLabs-FPV/YMirror",
+   "license": "GPL-3.0",
+   "last_push": "2026-12-11",
+   "stars": 0,
+   "topic": "integra-goggles2",
+   "what": "Android + desktop cast to G2/Integra via Virtual Flight AOA",
+   "reuse": "yes-with-header"
+  },
+  {
+   "repo": "devilcg/goggles2-android-bridge",
+   "url": "https://github.com/devilcg/goggles2-android-bridge",
+   "license": "GPL-3.0",
+   "last_push": "2026-12-13",
+   "stars": 9,
+   "topic": "integra-goggles2",
+   "what": "Android camera/analog to Goggles 2",
+   "reuse": "yes-with-header"
+  },
+  {
+   "repo": "Ammaar-Alam/goggles-bridge",
+   "url": "https://github.com/Ammaar-Alam/goggles-bridge",
+   "license": "GPL-3.0-only",
+   "last_push": "2026-12-12",
+   "stars": 166,
+   "topic": "integra-goggles2",
+   "what": "PC to G2/Integra, protocol docs",
+   "reuse": "yes-with-header"
+  },
+  {
+   "repo": "Aniwyhy/obs-dji-goggles",
+   "url": "https://github.com/Aniwyhy/obs-dji-goggles",
+   "license": "GPL-2.0",
+   "last_push": "2026-11-30",
+   "stars": 0,
+   "topic": "integra-goggles2",
+   "what": "OBS plugin to G2/Integra",
+   "reuse": "facts only"
+  },
+  {
+   "repo": "350d/metastreamer",
+   "url": "https://github.com/350d/metastreamer",
+   "license": "GPL-3.0",
+   "last_push": "2026-12-11",
+   "stars": 1,
+   "topic": "integra-goggles2",
+   "what": "Pi Zero as AOA phone, goggles video out",
+   "reuse": "facts only"
+  },
+  {
+   "repo": "LAP87/OpenDJI",
+   "url": "https://github.com/LAP87/OpenDJI",
+   "license": "MIT",
+   "last_push": "2026-12-13",
+   "stars": 304,
+   "topic": "n3",
+   "what": "PC-side N3/G3 root, SDR, mods toolkit",
+   "reuse": "yes"
+  },
+  {
+   "repo": "E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP",
+   "url": "https://github.com/E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP",
+   "license": "AGPL-3.0-or-later",
+   "last_push": "2026-12-05",
+   "stars": 41,
+   "topic": "n3",
+   "what": "Windows N3 control deck, root shell, bidirectional streaming",
+   "reuse": "yes-with-header"
+  },
+  {
+   "repo": "ArmasF31/dji-goggles-n3-pc-stream",
+   "url": "https://github.com/ArmasF31/dji-goggles-n3-pc-stream",
+   "license": "MIT",
+   "last_push": "2026-12-09",
+   "stars": 12,
+   "topic": "n3",
+   "what": "PC desktop/game -> N3 over RNDIS, fw 0900",
+   "reuse": "yes"
+  },
+  {
+   "repo": "1Basco/openfpvcast",
+   "url": "https://github.com/1Basco/openfpvcast",
+   "license": "MIT",
+   "last_push": "2026-11-07",
+   "stars": 23,
+   "topic": "n3",
+   "what": "Android app, N3 camera feed -> phone over AOA",
+   "reuse": "yes"
+  },
+  {
+   "repo": "lingxin14520/g3-console",
+   "url": "https://github.com/lingxin14520/g3-console",
+   "license": "AGPL-3.0",
+   "last_push": "2026-12-11",
+   "stars": 0,
+   "topic": "goggles3",
+   "what": "Android DUML+ADB+cast to G3",
+   "reuse": "yes-with-header"
+  },
+  {
+   "repo": "flyfishxu/Kadb",
+   "url": "https://github.com/flyfishxu/Kadb",
+   "license": "Apache-2.0",
+   "last_push": "2026-12-02",
+   "stars": 127,
+   "topic": "goggles3",
+   "what": "ADB over Android USB host",
+   "reuse": "yes"
+  },
+  {
+   "repo": "mobile-dev-inc/dadb",
+   "url": "https://github.com/mobile-dev-inc/dadb",
+   "license": "Apache-2.0",
+   "last_push": "2026-06-22",
+   "stars": 1234,
+   "topic": "goggles3",
+   "what": "ADB client, USB via server only",
+   "reuse": "facts only"
+  },
+  {
+   "repo": "MuntashirAkon/libadb-android",
+   "url": "https://github.com/MuntashirAkon/libadb-android",
+   "license": "GPL-3.0-or-later OR Apache-2.0",
+   "last_push": "2026-12-12",
+   "stars": 425,
+   "topic": "goggles3",
+   "what": "ADB TCP/wireless",
+   "reuse": "yes, no USB"
+  },
+  {
+   "repo": "cgutman/AdbLib",
+   "url": "https://github.com/cgutman/AdbLib",
+   "license": "BSD-3-Clause",
+   "last_push": "2024-01-29",
+   "stars": 523,
+   "topic": "goggles3",
+   "what": "Java ADB, write own USB channel",
+   "reuse": "yes-with-header"
+  },
+  {
+   "repo": "mingzhixian/Easycontrol",
+   "url": "https://github.com/mingzhixian/Easycontrol",
+   "license": "GPL-3.0",
+   "last_push": "2024-05-31",
+   "stars": 793,
+   "topic": "goggles3",
+   "what": "Android to Android USB ADB",
+   "reuse": "facts only"
+  },
+  {
+   "repo": "yume-chan/ya-webadb",
+   "url": "https://github.com/yume-chan/ya-webadb",
+   "license": "MIT",
+   "last_push": "2026-12-13",
+   "stars": 3324,
+   "topic": "goggles3",
+   "what": "ADB over WebUSB",
+   "reuse": "yes"
+  },
+  {
+   "repo": "grom-labs/toolya",
+   "url": "https://github.com/grom-labs/toolya",
+   "license": "AGPL-3.0",
+   "last_push": "2026-11-17",
+   "stars": 47,
+   "topic": "goggles3",
+   "what": "web enable + adb + eyepiece panel",
+   "reuse": "yes-with-header"
+  },
+  {
+   "repo": "Genymobile/scrcpy",
+   "url": "https://github.com/Genymobile/scrcpy",
+   "license": "Apache-2.0",
+   "last_push": "2026-12-11",
+   "stars": 157327,
+   "topic": "goggles3",
+   "what": "MediaCodec reference",
+   "reuse": "yes"
+  }
+ ]
+}
