@@ -102,6 +102,10 @@ def main():
     for name, body in files().items():
         (HERE / name).write_text(body, encoding='utf-8', newline='\n')
         print('wrote', name)
+    # The PWA manifest of ui/ needs its icon inside ui/: served with `cd ui; python -m http.server`,
+    # ../brand/ is outside the web root and answers 404. Same icon, written next to the manifest.
+    (HERE.parent / 'ui' / 'app-icon.svg').write_text(files()['app-icon.svg'], encoding='utf-8', newline='\n')
+    print('wrote ../ui/app-icon.svg')
 
 
 if __name__ == '__main__':
