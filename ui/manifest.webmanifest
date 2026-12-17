@@ -1,0 +1,20 @@
+{
+  "name": "Shramko Goggles Link Mobile",
+  "short_name": "Goggles Link",
+  "description": "Prototype: see your phone's screen in DJI Goggles 3 and Goggles Integra. Does not stream yet.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#0e1116",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

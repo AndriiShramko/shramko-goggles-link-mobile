@@ -37,6 +37,9 @@ cut text, touch targets under 48 px, buttons without a name, missing translation
 | `index.html` | All six screens and the English fallback text (every `data-i18n` element) |
 | `styles.css` | The look: the same colour tokens as the Windows window (`gui/ui/shell.html` of the main project), dark by default |
 | `app.js` | Hash routes, language, the project list from `ecosystem.json`, the `?audit=1` check |
+| `manifest.webmanifest` | Makes the page installable ("Add to Home screen"); its icon is `app-icon.svg` next to it |
+| `app-icon.svg` | The app icon inside `ui/`, so the manifest finds it when only `ui/` is served; written by `brand/make_brand.py`, the same as `brand/app-icon.svg` |
+| `sw.js` | The service worker: caches only the files of `ui/` so the page opens offline after the first visit; the page comes from the network first, the other files from the cache and are refreshed behind it. Add a new file of `ui/` to its list and bump `GGL_SW_VERSION` |
 | `i18n/<lang>.json` | Texts in en, pl, uk, ru, zh (same keys in every file) |
 | `ecosystem.json` | Our projects for DJI goggles, one list for every app of the family |
 
