@@ -7,7 +7,7 @@
  * (stale-while-revalidate), so a returning visitor gets the new files on the next load even when nobody bumped
  * GGL_SW_VERSION. Still bump it when the list below changes: the new worker then drops the old cache. */
 'use strict';
-var GGL_SW_VERSION = 'ggl-mobile-ui-v2';
+var GGL_SW_VERSION = 'ggl-mobile-ui-v3';
 var GGL_SW_FILES = [
   './',
   './index.html',
@@ -35,7 +35,7 @@ self.addEventListener('install', function (event) {
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (key) { return key !== GGL_SW_VERSION; })
+      return Promise.all(keys.filter(function (key) { return key.indexOf('ggl-mobile-ui-') === 0 && key !== GGL_SW_VERSION; })
         .map(function (key) { return caches.delete(key); }));
     }).then(function () { return self.clients.claim(); })
   );
