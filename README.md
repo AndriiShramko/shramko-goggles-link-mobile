@@ -11,6 +11,13 @@ your goggles: open-source phone apps "Shramko Goggles Link for Android" and "Shr
 development: this repository starts with a clickable prototype, and it does not stream yet.** We are building it in the
 open with pilots, programmers and people who work with an AI agent: [pick a task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1).
 
+> **Status:** Android phone to goggles is **in progress**: Shramko Goggles Link 1.8.0 has a `--source phone` option
+> for developers only, and there is no app yet. iPhone to goggles is **planned**. All goggles and what works on each:
+> [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link#which-goggles-what-works) and
+> [the goggles page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/). Test phones are one of the goals of
+> [the fund](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/fund/); a contribution buys no feature, date or
+> early access.
+
 > Shramko Goggles Link Mobile is an independent, unofficial open-source project. It is not made, endorsed, sponsored
 > or supported by DJI (SZ DJI Technology Co., Ltd.) or any of its affiliates. DJI, DJI Goggles 3, DJI Goggles
 > Integra, DJI Goggles 2 and DJI Goggles N3 are trademarks of their owner; they are used here only to say which
@@ -51,8 +58,8 @@ Prototype: [ui/](ui/README.md).
 - **Will there be an iPhone app that connects by cable?** Probably not as a store app: iPhone apps cannot talk to
   arbitrary USB devices (Apple's rules). This is [being researched](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/13);
   the iPhone app starts with the path through a computer.
-- **Does it work with DJI Goggles N3?** Not supported yet, not on a PC either. Phone support for N3 waits for the
-  N3 work of the main project. No dates.
+- **Does it work with DJI Goggles N3?** Not with a phone yet. On a PC, Shramko Goggles Link has N3 as beta since
+  1.7.2 (not checked by us, we have no N3). Phone work for N3 waits for the N3 work of the main project. No dates.
 - **Is it free, and who makes it?** Free and open source (AGPL-3.0-or-later), started by Andrii Shramko and built by
   everyone who joins. Not made by DJI.
 
@@ -70,13 +77,13 @@ Nothing here is checked on real goggles yet. "Research" means the route is studi
 | | DJI Goggles 3 | DJI Goggles Integra | DJI Goggles 2 | DJI Goggles N3 |
 |---|---|---|---|---|
 | Android, cable (A) | first on the route: cable check and code tasks, nothing streams yet | alongside; open apps by others exist, not tested by us | with Integra, experimental | last on the route; read-only look wanted |
-| Android, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | not supported yet |
-| iPhone, cable (A) | research: Apple's rules may block it | research: Apple's rules may block it | research | not supported yet |
-| iPhone, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | not supported yet |
-| The apps themselves | prototype UI, does not stream yet | prototype UI | prototype UI | not supported yet |
+| Android, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | beta on the PC side, not tested by us |
+| iPhone, cable (A) | research: Apple's rules may block it | research: Apple's rules may block it | research | not started |
+| iPhone, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | beta on the PC side, not tested by us |
+| The apps themselves | prototype UI, does not stream yet | prototype UI | prototype UI | not started |
 
-Through a computer, the goggles a computer supports are those of [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link#readme):
-Windows for Goggles 3 and Integra (Goggles 2 experimental), the Mac beta and the Linux launcher for Goggles 3 only.
+Through a computer, the goggles a computer supports are those of [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link#which-goggles-what-works):
+Windows for Goggles 3 and Integra (Goggles 2 and N3 beta, not checked by us), the Mac beta and the Linux launcher for Goggles 3 only.
 
 ## Try the prototype
 
