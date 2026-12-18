@@ -6,11 +6,18 @@ Part of the Shramko Goggles Link family. The main project, Shramko Goggles Link
 (https://github.com/AndriiShramko/shramko-goggles-link), has the same license, so code and protocol knowledge
 move between the two repositories freely, with the authors kept.
 
-This repository holds a prototype user interface (ui/) and brand masters (brand/). It contains no third-party code
-and no binaries from other projects yet. When code of another project is reused, it is listed here with its
+This repository holds a prototype user interface (ui/) and brand masters (brand/). It contains no binaries from other projects; the code android/duml/ ports is credited below. When code of another project is reused, it is listed here with its
 copyright, license and role, and its own license headers stay in the files. Planned reuse and its licenses are in
 docs/plan.md ("Reuse and credit"); for example goggles-bridge (Ammaar-Alam) is GPL-3.0-only: files taken from it
 keep that license and their headers.
+
+android/duml/ (the Goggles 3 DUML protocol and send gate) is a Kotlin/JVM port of the main project's
+orchestrator/duml.py, orchestrator/device_profiles.py and orchestrator/tinkerglass_guard.py (Shramko
+Goggles Link, AGPL-3.0-or-later). The main project's duml.py was itself ported from grom-labs/toolya
+core/src/lib.rs + contract.rs (AGPL-3.0, https://github.com/grom-labs/toolya); this port keeps that
+lineage and the AGPL-3.0-or-later license, with each ported file's header naming its source. Its test
+vectors were generated from duml.py at commit 52c0b48274dfc5f0010b4bfc2347fa225ebf4137 by
+android/duml/tools/gen_test_vectors.py.
 
 Third-party tools the guides point to (scrcpy, AirPlay receivers) are links only; nothing of theirs is bundled.
 
