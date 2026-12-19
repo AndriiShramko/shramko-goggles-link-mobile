@@ -101,26 +101,35 @@ def au_size(au):
     return au[-1]['end'] - au[0]['start']
 
 
-def ffprobe_stream(path):
-    """The user's own ffprobe on the file: the video stream's width/height/refs/has_b_frames, or None.
-
-    ffprobe is used only for size, reference frames and B-frames, as the task asks; the NAL split is pure
-    Python. Returns None when ffprobe is missing or the file does not probe."""
+def _ffprobe(path, count_frames):
+    """One ffprobe run; the video stream's dict or None. A raw H.264 elementary stream reports refs only
+    when the frames are counted (the decoder reads them from the SPS), so count_frames is the second pass."""
     ffprobe = shutil.which('ffprobe')
     if ffprobe is None:
         return None
-    r = subprocess.run(
-        [ffprobe, '-v', 'error', '-select_streams', 'v:0',
-         '-show_entries', 'stream=width,height,refs,has_b_frames',
-         '-of', 'json', str(path)],
-        capture_output=True, text=True,
-    )
+    cmd = [ffprobe, '-v', 'error']
+    if count_frames:
+        cmd.append('-count_frames')
+    cmd += ['-select_streams', 'v:0', '-show_entries',
+            'stream=width,height,refs,has_b_frames', '-of', 'json']
+    r = subprocess.run(cmd + [str(path)], capture_output=True, text=True)
     if r.returncode != 0:
         return None
     try:
         return json.loads(r.stdout)['streams'][0]
     except (KeyError, IndexError, ValueError):
         return None
+
+
+def ffprobe_stream(path):
+    """The user's own ffprobe on the file: the video stream's width/height/refs/has_b_frames, or None.
+
+    ffprobe is used only for size, reference frames and B-frames, as the task asks; the NAL split is pure
+    Python. Returns None when ffprobe is missing or the file does not probe."""
+    stream = _ffprobe(path, count_frames=False)
+    if stream is not None and 'refs' not in stream:
+        stream = _ffprobe(path, count_frames=True) or stream
+    return stream
 
 
 def check(path, route):
