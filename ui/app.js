@@ -178,10 +178,11 @@
     if (a && /^(ISSUE|TODO):/.test(a.getAttribute('href'))) { ev.preventDefault(); toast(t('toast.token')); }
   });
 
-  /* ?audit=1: a layout self-check for 360-430 px phones (no network, nothing sent) */
+  /* ?audit=1: a layout and contrast self-check for 360-430 px phones (no network, nothing sent) */
   function audit() {
     var w = window.innerWidth, out = {width: w, height: document.documentElement.scrollHeight,
-      overflow: document.documentElement.scrollWidth - w, wide: [], clipped: [], small: [], noname: [], missing: []};
+      overflow: document.documentElement.scrollWidth - w, wide: [], clipped: [], small: [], noname: [],
+      missing: [], contrast: []};
     function name(e) { return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
       (e.getAttribute('data-i18n') ? '[' + e.getAttribute('data-i18n') + ']' : '') +
       (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''); }
@@ -205,7 +206,55 @@
       var k = e.getAttribute('data-i18n');
       if (settings.lang !== 'en' && !strings[k]) { out.missing.push(k); }
     });
+    // contrast: every shown piece of text against the background actually painted behind it
+    // (the element's own and its ancestors' colours and gradients, composited), WCAG AA 4.5 or more
+    function rgbOf(s) {
+      var m = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?|[\d.]+))?\s*\)/.exec(s || '');
+      if (!m) { return null; }
+      var a = 1;
+      if (m[4] !== undefined) { a = m[4].slice(-1) === '%' ? parseFloat(m[4]) / 100 : parseFloat(m[4]); }
+      return [+m[1], +m[2], +m[3], a];
+    }
+    function blend(c, below) {
+      return below === null ? [c[0], c[1], c[2]]
+        : below.map(function (v, k) { return c[3] * c[k] + (1 - c[3]) * v; });
+    }
+    function paintedBehind(e) {
+      if (!e || e.nodeType !== 1) { return null; }
+      var cs = getComputedStyle(e);
+      var res = paintedBehind(e.parentElement);
+      var bc = rgbOf(cs.backgroundColor);
+      if (bc && bc[3] > 0) { res = blend(bc, res); }
+      if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+        (cs.backgroundImage.match(/rgba?\([^)]+\)/g) || []).forEach(function (s) {
+          var c = rgbOf(s);
+          if (c && c[3] > 0) { res = blend(c, res); }
+        });
+      }
+      return res;
+    }
+    function luminance(c) {
+      function ch(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
+    }
+    function hasOwnText(e) {
+      for (var i = 0; i < e.childNodes.length; i++) {
+        var n = e.childNodes[i];
+        if (n.nodeType === 3 && n.textContent.trim()) { return true; }
+      }
+      return false;
+    }
+    document.querySelectorAll('body *').forEach(function (e) {
+      if (!shown(e) || e.closest('.sprite') || !hasOwnText(e)) { return; }
+      var fg = rgbOf(getComputedStyle(e).color);
+      var bg = paintedBehind(e);
+      if (!fg || !bg) { return; }
+      var l1 = luminance(fg), l2 = luminance(bg);
+      var ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      if (ratio < 4.5) { out.contrast.push(name(e) + ' ' + ratio.toFixed(2)); }
+    });
     out.wide = out.wide.slice(0, 8); out.clipped = out.clipped.slice(0, 8);
+    out.contrast = out.contrast.slice(0, 8);
     var m = document.createElement('meta');
     m.name = 'ggl-audit'; m.content = JSON.stringify(out);
     document.head.appendChild(m);
