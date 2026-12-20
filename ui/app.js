@@ -51,6 +51,7 @@
     document.title = t('app.name') + ' (' + t('status.prototype') + ')';
     summary();
     renderUsbStatus();
+    renderRecordStatus();
     renderProjects();
   }
   function setLang(lang) {
@@ -132,10 +133,41 @@
       window.gogglesBridge.post(JSON.stringify({cmd: 'detect'}));
     }
   }
+
+  /* stream: the 10-second encoder test (issue #9). The Android shell answers a "record"
+   * command through the JS bridge: it asks for the screen-capture consent (fresh each
+   * time, as Android 14 requires), records in a foreground service and reports the result
+   * back here, including the rules a phone's encoder does not meet. The web prototype has
+   * no bridge, so the button does nothing there. */
+  var recordEvent = null;
+  function renderRecordStatus() {
+    var el = document.getElementById('record-status');
+    if (!el) { return; }
+    if (!recordEvent) { el.textContent = ''; return; }
+    if (recordEvent.status === 'started') {
+      el.textContent = t('stream.record_started');
+    } else if (recordEvent.status === 'finished') {
+      var text = t('stream.record_done');
+      if (recordEvent.unmet && recordEvent.unmet.length) {
+        text += ' ' + t('stream.record_rules') + recordEvent.unmet.join(', ') + '.';
+      }
+      el.textContent = text;
+    } else if (recordEvent.status === 'denied') {
+      el.textContent = t('stream.record_denied');
+    } else {
+      el.textContent = t('stream.record_error');
+    }
+  }
+  function recordTest() {
+    if (window.gogglesBridge && window.gogglesBridge.post) {
+      window.gogglesBridge.post(JSON.stringify({cmd: 'record'}));
+    }
+  }
   window.onNativeEvent = function (arg) {
     var event;
     try { event = JSON.parse(arg); } catch (e) { return; }
     if (event && event.event === 'detect') { usbDetect = event.data; renderUsbStatus(); }
+    if (event && event.event === 'record') { recordEvent = event.data; renderRecordStatus(); }
   };
 
   /* projects: cards from ecosystem.json (the same file every app of the family is meant to read) */
@@ -253,6 +285,8 @@
     route();
     document.getElementById('lang-pick').addEventListener('change', function (ev) { setLang(ev.target.value); });
     document.getElementById('theme-pick').addEventListener('change', function (ev) { setTheme(ev.target.value); });
+    var recordBtn = document.getElementById('record-test');
+    if (recordBtn) { recordBtn.addEventListener('click', recordTest); }
     window.addEventListener('hashchange', onHash);
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });
