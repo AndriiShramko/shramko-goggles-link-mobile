@@ -17,6 +17,7 @@
 <svg class="sprite" aria-hidden="true" focusable="false">
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.9 4.5 5"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5"/><path d="M12 17v.01"/></symbol>
@@ -109,8 +110,8 @@
   <div class="card status" role="status" aria-live="polite">
     <svg class="i lg"><use href="#i-info"/></svg>
     <div>
-      <b data-i18n="connect.status_title">Looking for goggles</b>
-      <p data-i18n="connect.status_text">Nothing found: the prototype does not look for goggles.</p>
+      <b id="usb-status-title" data-i18n="connect.status_title">Looking for goggles</b>
+      <p id="usb-status-text" data-i18n="connect.status_text">Nothing found: the prototype does not look for goggles.</p>
       <p class="pick" id="pick-summary"></p>
     </div>
   </div>
@@ -137,6 +138,9 @@
   </fieldset>
   <button class="btn primary big" type="button" disabled aria-describedby="start-note"><svg class="i lg"><use href="#i-play"/></svg><span data-i18n="stream.start">Start</span></button>
   <p class="startnote" id="start-note" data-i18n="stream.start_note">Prototype: does not stream yet</p>
+  <button class="btn" type="button" id="record-test" aria-describedby="record-note"><svg class="i"><use href="#i-record"/></svg><span data-i18n="stream.record_test">Record a 10-second test</span></button>
+  <p class="startnote" id="record-note" data-i18n="stream.record_note">A test for the phone's encoder. The recording stays on the phone; nothing goes to the goggles.</p>
+  <p class="startnote" id="record-status" role="status" aria-live="polite"></p>
   <div class="card goal">
     <h2 data-i18n="stream.goal_title">The goal</h2>
     <p data-i18n="stream.goal_text">Start a game on your phone: it will show in your goggles. That is what we are building; it does not work yet.</p>

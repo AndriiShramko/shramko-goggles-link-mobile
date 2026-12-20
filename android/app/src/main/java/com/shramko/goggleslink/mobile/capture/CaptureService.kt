@@ -1,0 +1,124 @@
+/* Shramko Goggles Link for Android: the screen-capture foreground service (AGPL-3.0-or-later).
+ * Part of the Shramko Goggles Link family; independent project, not made or endorsed by DJI. */
+package com.shramko.goggleslink.mobile.capture
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.IBinder
+import com.shramko.goggleslink.mobile.R
+import org.json.JSONObject
+
+/**
+ * The foreground service the test recording of issue #9 runs in.
+ *
+ * Android 14 requires a foreground service of type `mediaProjection` before an app may
+ * use a [android.media.projection.MediaProjection], and a fresh consent each session:
+ * the activity asks for the consent every time the person presses "Record a 10-second
+ * test" (it is never cached), then starts this service with the consent's result. The
+ * service records for ten seconds through [ScreenRecorder] and reports its progress and
+ * the rules a phone's encoder does not meet back to the activity through a local
+ * broadcast, which forwards them to the page through the JS bridge.
+ *
+ * The recording stays on the phone: no USB, no goggles, no network (issue #9).
+ */
+class CaptureService : Service() {
+
+    private var recorder: ScreenRecorder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, getString(R.string.capture_channel), NotificationManager.IMPORTANCE_LOW),
+                )
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
+        val data = intent?.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
+
+        // Android 14+ needs the mediaProjection foreground-service type; older Android
+        // accepts the plain foreground service (issue #9).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIFICATION_ID, buildNotification())
+        }
+
+        val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        val projection = data?.let { manager.getMediaProjection(resultCode, it) }
+        if (projection == null) {
+            // The consent was denied or expired: a fresh one is asked for next time.
+            broadcast("denied", null, null)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        broadcast("started", null, null)
+        recorder = ScreenRecorder(
+            context = applicationContext,
+            projection = projection,
+            onFinished = { file, unmet ->
+                broadcast("finished", file.name, unmet)
+                stopSelf()
+            },
+            onError = { message ->
+                broadcast("error", message, null)
+                stopSelf()
+            },
+        )
+        recorder?.start()
+        return START_NOT_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        recorder = null
+        super.onDestroy()
+    }
+
+    /** Tell the activity (and through it the page) what the recording did, as one event. */
+    private fun broadcast(status: String, detail: String?, unmet: List<Int>?) {
+        val data = JSONObject().put("status", status)
+        if (detail != null) data.put("detail", detail)
+        if (unmet != null) data.put("unmet", org.json.JSONArray(unmet))
+        val event = JSONObject().put("event", "record").put("data", data)
+        sendBroadcast(Intent(ACTION_RECORD_EVENT).setPackage(packageName).putExtra(EXTRA_EVENT, event.toString()))
+    }
+
+    private fun buildNotification(): Notification {
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        return builder
+            .setContentTitle(getString(R.string.capture_notification_title))
+            .setContentText(getString(R.string.capture_notification_text))
+            .setSmallIcon(android.R.drawable.ic_menu_save)
+            .setOngoing(true)
+            .build()
+    }
+
+    companion object {
+        const val ACTION_RECORD_EVENT = "com.shramko.goggleslink.mobile.capture.RECORD_EVENT"
+        const val EXTRA_RESULT_CODE = "resultCode"
+        const val EXTRA_RESULT_DATA = "resultData"
+        const val EXTRA_EVENT = "event"
+        private const val CHANNEL_ID = "ggl-capture"
+        private const val NOTIFICATION_ID = 1002
+    }
+}
