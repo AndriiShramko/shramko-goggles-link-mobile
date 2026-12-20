@@ -50,6 +50,7 @@
     });
     document.title = t('app.name') + ' (' + t('status.prototype') + ')';
     summary();
+    renderUsbStatus();
     renderProjects();
   }
   function setLang(lang) {
@@ -106,6 +107,36 @@
     if (gog) { parts.push(t('connect.' + gog.value)); }
     document.getElementById('pick-summary').textContent = parts.join(' · ');
   }
+
+  /* connect: the USB goggles pick (issue #10). The Android shell answers a "detect"
+   * command through the JS bridge (window.gogglesBridge); the web prototype has no
+   * bridge, so usbDetect stays null and the "does not look for goggles" line stays.
+   * The model name arrives with its serial already masked by the native side. */
+  var usbDetect = null;
+  var USB_REASON_KEY = {NO_DJI_DEVICE: 'connect.usb_none', TWO_DJI_DEVICES: 'connect.usb_two',
+    UNKNOWN_NAME: 'connect.usb_unknown'};
+  function renderUsbStatus() {
+    var title = document.getElementById('usb-status-title');
+    var text = document.getElementById('usb-status-text');
+    if (!usbDetect || !title || !text) { return; }
+    if (usbDetect.status === 'picked') {
+      title.textContent = t('connect.usb_found');
+      text.textContent = usbDetect.model || '';
+    } else {
+      title.textContent = t('connect.usb_not_found');
+      text.textContent = t(USB_REASON_KEY[usbDetect.reason] || 'connect.usb_none');
+    }
+  }
+  function detectUsb() {
+    if (window.gogglesBridge && window.gogglesBridge.post) {
+      window.gogglesBridge.post(JSON.stringify({cmd: 'detect'}));
+    }
+  }
+  window.onNativeEvent = function (arg) {
+    var event;
+    try { event = JSON.parse(arg); } catch (e) { return; }
+    if (event && event.event === 'detect') { usbDetect = event.data; renderUsbStatus(); }
+  };
 
   /* projects: cards from ecosystem.json (the same file every app of the family is meant to read) */
   function local(value) {
@@ -231,6 +262,7 @@
     getJSON('i18n/en.json').then(function (s) { english = s; }, function () { english = {}; })
       .then(function () { return eco; })
       .then(function () { return setLang(lang); })
+      .then(function () { detectUsb(); })
       .then(function () { if (params.has('audit')) { audit(); } });
   }
   start();
