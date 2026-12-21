@@ -1,0 +1,60 @@
+# XcodeGen spec for "Shramko Goggles Link for iPhone" (issue #8).
+#
+# Why a generated spec and not a committed .xcodeproj: the whole project stays
+# reviewable as this small text file, and the generated .xcodeproj is a build
+# artefact, not something a person has to read. Build it with:
+#
+#     brew install xcodegen
+#     cd ios && xcodegen generate
+#     xcodebuild -project ShramkoGogglesLinkiPhone.xcodeproj \
+#         -scheme ShramkoGogglesLinkiPhone -sdk iphonesimulator \
+#         -destination 'generic/platform=iOS Simulator' \
+#         CODE_SIGNING_ALLOWED=NO build
+#
+# The shared ui/ folder (the repo-root UI both phone apps use) is added as a
+# resource, so Xcode copies it into the app bundle at build time. It is never
+# duplicated into ios/ in git. The Swift side locates index.html whether the
+# folder lands under a "ui" subfolder or at the bundle root.
+#
+# App icon: the source of truth is brand/app-icon.svg at the repo root. iOS
+# needs PNG sizes in an AppIcon asset catalog; per issue #8 the maintainer
+# renders those PNG sizes (no new binary is committed here without review).
+# Until they are added the app runs with the default icon. See ios/README.md.
+
+name: ShramkoGogglesLinkiPhone
+options:
+  bundleIdPrefix: org.shramko.goggleslink
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGN_IDENTITY: ""
+targets:
+  ShramkoGogglesLinkiPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    resources:
+      # The shared UI of both phone apps, copied into the bundle at build time.
+      - path: ../ui
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Shramko Goggles Link for iPhone
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    scheme:
+      testTargets: []
