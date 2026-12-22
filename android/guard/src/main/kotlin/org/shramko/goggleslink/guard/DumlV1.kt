@@ -6,9 +6,12 @@
  * orchestrator/bridge_goggles2.py (Shramko Goggles Link, AGPL-3.0-or-later): parse_packets,
  * packet_spans, starts_keyframe, wire_limit and the wire constants, with the CRC-8 / CRC-16 the main
  * project's orchestrator/duml.py computes (duml.py was itself ported from grom-labs/toolya, AGPL-3.0).
- * The phone route wraps packets per goggles-bridge docs/research/MOBILE_PROTOCOL.md, which documents the
- * same DUML V1 layout the PC route sends; this file parses that layout and reads the fields the guard
- * checks at the offsets MOBILE_PROTOCOL.md documents.
+ * The phone route (#12) wraps its packets per goggles-bridge docs/research/MOBILE_PROTOCOL.md: the control
+ * packets stay DUML V1 (the layout this file was ported for), but the video packets are DUML V2 with the
+ * same 32-byte video metadata and 65 404-byte chunks. parsePackets and packetSpans below read both layouts
+ * and check the same parsed fields (command set, command ID, receiver, length, checksums) at the offsets
+ * MOBILE_PROTOCOL.md documents; the LogicLink wrapper the phone route adds is transport framing the USB
+ * layer strips before the guard sees the inner packet (docs/design/integra-aoa.md).
  *
  * Pure Kotlin/JVM: no android.* imports, no UsbManager, no sockets (docs/tasks/aoa-guard.md).
  */
@@ -23,6 +26,15 @@ const val VIDEO_LAST = 2
 const val V1_CHUNK = 978
 const val V1_PACKET = 1023
 const val V1_FRAMING = 45
+
+// --- DUML V2 wire constants (MOBILE_PROTOCOL.md "DUML V2"): the phone route's video packets. The V2 header
+// --- is 27 bytes (55 18 08 | total length LE16 | (ack&7)<<5 | seq LE32 | sender LE32 | sender idx | receiver
+// --- LE32 | receiver idx | CRC8 of bytes 0..22 | cmd_set | cmd_id LE16), then the same 32-byte video metadata
+// --- and the encoded chunk, then CRC16. A V2 video chunk is at most 65 404 encoded bytes, so one capped frame
+// --- (MAX_FRAME_BYTES 56 000) is a single V2 packet. The control packets stay V1 (YMirror's Control.kt).
+const val V2_HEADER = 27
+const val V2_CRC8 = 23
+const val V2_CHUNK = 65_404
 
 // --- Addresses and flags (bridge_goggles2.py HOST_ADDR, GOGGLES_0, GOGGLES_1, FLAGS_CONTROL,
 // --- FLAGS_VIDEO). The guard does NOT pin the sender byte: MOBILE_PROTOCOL.md documents the phone
@@ -77,53 +89,94 @@ fun crc16(data: ByteArray): Int {
 }
 
 /**
- * Every DUML V1 packet of one USB write, in order. Checks the 0x55 start, the 10-bit length, version 1,
- * the header CRC-8 and the packet CRC-16; anything else raises [ForbiddenPacket], so bytes that are not
- * whole, valid V1 packets never go out either (bridge_goggles2.py parse_packets).
+ * Every DUML packet of one USB write, in order. Checks the 0x55 start, the length, the version (V1 control
+ * or V2 video), the header CRC-8 and the packet CRC-16; anything else raises [ForbiddenPacket], so bytes
+ * that are not whole, valid packets never go out either (bridge_goggles2.py parse_packets, extended for the
+ * phone route's V2 video layout per MOBILE_PROTOCOL.md).
  */
 fun parsePackets(data: ByteArray): List<Packet> {
     var k = 0
     val out = ArrayList<Packet>()
     while (k < data.size) {
         if (data.size - k < V1_HEADER || data[k].toInt() and 0xFF != 0x55) {
-            throw ForbiddenPacket("not a DUML V1 packet at byte $k of the write")
+            throw ForbiddenPacket("not a DUML packet at byte $k of the write")
         }
-        val word = (data[k + 1].toInt() and 0xFF) or ((data[k + 2].toInt() and 0xFF) shl 8)
-        val size = word and 0x3FF
-        val version = word shr 10
-        if (size < V1_HEADER || k + size > data.size) {
-            throw ForbiddenPacket("bad DUML V1 length at byte $k of the write")
+        if (isV2At(data, k)) {
+            val size = le16(data, k + 3)
+            if (size < V2_HEADER || k + size > data.size) {
+                throw ForbiddenPacket("bad DUML V2 length at byte $k of the write")
+            }
+            if (crc8(data.copyOfRange(k, k + V2_CRC8)) != (data[k + V2_CRC8].toInt() and 0xFF) ||
+                crc16(data.copyOfRange(k, k + size - 2)) != le16(data, k + size - 2)) {
+                throw ForbiddenPacket("bad DUML V2 checksum at byte $k of the write")
+            }
+            out.add(
+                Packet(
+                    v2Addr(le32(data, k + 11)),
+                    v2Addr(le32(data, k + 17)),
+                    le32(data, k + 7),
+                    le16(data, k + 5),
+                    (data[k + 24].toInt() and 0xFF) to le16(data, k + 25),
+                    data.copyOfRange(k + V2_HEADER, k + size - 2),
+                ),
+            )
+            k += size
+        } else {
+            val word = (data[k + 1].toInt() and 0xFF) or ((data[k + 2].toInt() and 0xFF) shl 8)
+            val size = word and 0x3FF
+            val version = word shr 10
+            if (size < V1_HEADER || k + size > data.size) {
+                throw ForbiddenPacket("bad DUML V1 length at byte $k of the write")
+            }
+            if (version != 1) {
+                throw ForbiddenPacket(
+                    "DUML version $version at byte $k of the write: this path sends V1 control and V2 video only",
+                )
+            }
+            val headerCrc = data[k + 3].toInt() and 0xFF
+            val packetCrc = (data[k + size - 2].toInt() and 0xFF) or ((data[k + size - 1].toInt() and 0xFF) shl 8)
+            if (crc8(data.copyOfRange(k, k + 3)) != headerCrc || crc16(data.copyOfRange(k, k + size - 2)) != packetCrc) {
+                throw ForbiddenPacket("bad DUML V1 checksum at byte $k of the write")
+            }
+            val seq = (data[k + 6].toInt() and 0xFF) or ((data[k + 7].toInt() and 0xFF) shl 8)
+            out.add(
+                Packet(
+                    data[k + 4].toInt() and 0xFF,
+                    data[k + 5].toInt() and 0xFF,
+                    seq,
+                    data[k + 8].toInt() and 0xFF,
+                    (data[k + 9].toInt() and 0xFF) to (data[k + 10].toInt() and 0xFF),
+                    data.copyOfRange(k + 11, k + size - 2),
+                ),
+            )
+            k += size
         }
-        if (version != 1) {
-            throw ForbiddenPacket("DUML version $version at byte $k of the write: this path sends only V1")
-        }
-        val headerCrc = data[k + 3].toInt() and 0xFF
-        val packetCrc = (data[k + size - 2].toInt() and 0xFF) or ((data[k + size - 1].toInt() and 0xFF) shl 8)
-        if (crc8(data.copyOfRange(k, k + 3)) != headerCrc || crc16(data.copyOfRange(k, k + size - 2)) != packetCrc) {
-            throw ForbiddenPacket("bad DUML V1 checksum at byte $k of the write")
-        }
-        val seq = (data[k + 6].toInt() and 0xFF) or ((data[k + 7].toInt() and 0xFF) shl 8)
-        out.add(
-            Packet(
-                data[k + 4].toInt() and 0xFF,
-                data[k + 5].toInt() and 0xFF,
-                seq,
-                data[k + 8].toInt() and 0xFF,
-                (data[k + 9].toInt() and 0xFF) to (data[k + 10].toInt() and 0xFF),
-                data.copyOfRange(k + 11, k + size - 2),
-            ),
-        )
-        k += size
     }
     return out
 }
 
-/** (start, end) of every DUML V1 packet of a write already checked by the guard, in order. */
+/** True when a DUML V2 packet (55 18 08) starts at [k] (MOBILE_PROTOCOL.md "DUML V2"). */
+private fun isV2At(data: ByteArray, k: Int): Boolean =
+    data.size - k >= V2_HEADER && (data[k + 1].toInt() and 0xFF) == 0x18 && (data[k + 2].toInt() and 0xFF) == 0x08
+
+/** V2 packs sender/receiver as (type << 16) | (id << 8); the guard checks the V1-style single byte (type in
+ *  bits 0..4, ID in bits 5..7), so both are normalised here to the byte the templates compare against. */
+private fun v2Addr(v: Int): Int = ((v ushr 16) and 0x1F) or (((v ushr 8) and 0x7) shl 5)
+
+private fun le16(data: ByteArray, off: Int): Int = (data[off].toInt() and 0xFF) or ((data[off + 1].toInt() and 0xFF) shl 8)
+
+private fun le32(data: ByteArray, off: Int): Int =
+    (data[off].toInt() and 0xFF) or ((data[off + 1].toInt() and 0xFF) shl 8) or
+        ((data[off + 2].toInt() and 0xFF) shl 16) or ((data[off + 3].toInt() and 0xFF) shl 24)
+
+/** (start, end) of every DUML packet (V1 or V2) of a write already checked by the guard, in order. */
 fun packetSpans(data: ByteArray): List<IntArray> {
     var k = 0
     val spans = ArrayList<IntArray>()
     while (k < data.size) {
-        val size = ((data[k + 1].toInt() and 0xFF) or ((data[k + 2].toInt() and 0xFF) shl 8)) and 0x3FF
+        val size =
+            if (isV2At(data, k)) le16(data, k + 3)
+            else ((data[k + 1].toInt() and 0xFF) or ((data[k + 2].toInt() and 0xFF) shl 8)) and 0x3FF
         spans.add(intArrayOf(k, k + size))
         k += size
     }

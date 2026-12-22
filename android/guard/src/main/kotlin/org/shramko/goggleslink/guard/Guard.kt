@@ -47,14 +47,16 @@ val VIDEO_CMD: Pair<Int, Int> = 0x0B to 0x53
  * The name of the TEMPLATES entry this packet matches as a whole, or null. The guard checks the parsed
  * fields - command set, command ID, receiver and payload - not the PC template's raw bytes, and does not
  * pin the sender byte (MOBILE_PROTOCOL.md: the phone route's sender is type 2 / ID 0, the PC route's type
- * 10 / ID 1). Video is checked by size: a 32-byte header then 1 to 978 encoded bytes.
+ * 10 / ID 1). Video is checked by size: a 32-byte header then 1 to V2_CHUNK encoded bytes (the PC route's
+ * V1 video carries at most V1_CHUNK 978 a packet, the phone route's V2 video at most V2_CHUNK 65 404; the
+ * frame cap MAX_FRAME_BYTES is enforced across packets by FrameGuard, not here).
  */
 fun templateOf(pkt: Packet): String? {
     for ((name, t) in TEMPLATES) {
         if (pkt.receiver != t.receiver || pkt.cmd != t.cmd) continue
         if (t.payload != null) return if (pkt.payload.contentEquals(t.payload)) name else null
         val size = pkt.payload.size - VIDEO_HEADER
-        return if (size in 1..V1_CHUNK) name else null
+        return if (size in 1..V2_CHUNK) name else null
     }
     return null
 }
