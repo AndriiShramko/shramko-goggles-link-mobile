@@ -101,35 +101,26 @@ def au_size(au):
     return au[-1]['end'] - au[0]['start']
 
 
-def _ffprobe(path, count_frames):
-    """One ffprobe run; the video stream's dict or None. A raw H.264 elementary stream reports refs only
-    when the frames are counted (the decoder reads them from the SPS), so count_frames is the second pass."""
+def ffprobe_stream(path):
+    """The user's own ffprobe on the file: the video stream's width/height/refs/has_b_frames, or None.
+
+    ffprobe is used only for size, reference frames and B-frames, as the task asks; the NAL split is pure
+    Python. The frames are always counted (decoded): only then does ffprobe know the reference frames of a
+    raw H.264 stream. Without it ffprobe up to 7.1 answers refs=1, its own default, for every stream (newer
+    ones leave the field out), so a stream with four reference frames would pass. Returns None when ffprobe
+    is missing or the file does not probe."""
     ffprobe = shutil.which('ffprobe')
     if ffprobe is None:
         return None
-    cmd = [ffprobe, '-v', 'error']
-    if count_frames:
-        cmd.append('-count_frames')
-    cmd += ['-select_streams', 'v:0', '-show_entries',
-            'stream=width,height,refs,has_b_frames', '-of', 'json']
-    r = subprocess.run(cmd + [str(path)], capture_output=True, text=True)
+    r = subprocess.run([ffprobe, '-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries',
+                        'stream=width,height,refs,has_b_frames', '-of', 'json', str(path)],
+                       capture_output=True, text=True)
     if r.returncode != 0:
         return None
     try:
         return json.loads(r.stdout)['streams'][0]
     except (KeyError, IndexError, ValueError):
         return None
-
-
-def ffprobe_stream(path):
-    """The user's own ffprobe on the file: the video stream's width/height/refs/has_b_frames, or None.
-
-    ffprobe is used only for size, reference frames and B-frames, as the task asks; the NAL split is pure
-    Python. Returns None when ffprobe is missing or the file does not probe."""
-    stream = _ffprobe(path, count_frames=False)
-    if stream is not None and 'refs' not in stream:
-        stream = _ffprobe(path, count_frames=True) or stream
-    return stream
 
 
 def check(path, route):
@@ -190,8 +181,12 @@ def check(path, route):
             problems.append('has_b_frames=%s' % b)
         if refs is not None and str(refs) != '1':
             problems.append('refs=%s' % refs)
-        results.append((5, 'No B-frames, one reference frame', not problems,
-                        'no B-frames, refs=%s' % refs if not problems else '; '.join(problems)))
+        if not problems and (b is None or refs is None):
+            results.append((5, 'No B-frames, one reference frame', None,
+                            'SKIP: this ffprobe does not report has_b_frames and refs'))
+        else:
+            results.append((5, 'No B-frames, one reference frame', not problems,
+                            'no B-frames, refs=%s' % refs if not problems else '; '.join(problems)))
 
     # Rule 6: one slice per picture (count NAL 1/5 per access unit).
     if not aus:
