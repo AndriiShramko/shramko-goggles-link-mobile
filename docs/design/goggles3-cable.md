@@ -32,11 +32,12 @@ safely, and whether the phone skips it on goggles the PC program prepared. The p
 after that, only the handshake and the single service-mode packet; anything else is refused and nothing is sent.
 
 **1. Pick the goggles by their name on the USB bus.** The phone lists `UsbManager.getDeviceList()` for vendor
-`0x2ca3`, product `0x0020` — an id Goggles 3, Integra, N3 and some drones share — and picks the one whose bus
-name (`UsbDevice.deviceName`) and product string (`Goggles3-...`) match, never by index and never by VID:PID
-alone. It asks Android for USB permission in the normal dialog. *Sends:* nothing to the goggles yet, only the
-system enumeration and the permission request. *Stops safely:* two DJI devices and none named, or no permission,
-or the phone is not the host at all (no `0x2ca3` device in the list — see open question 1) — it says so and
+`0x2ca3`, product `0x0020` — an id Goggles 3, Integra, N3 and some drones share — and picks the one whose
+name on the bus, the USB product string (`UsbDevice.productName`, `Goggles3-...`), matches, never by index and never
+by VID:PID alone. `UsbDevice.deviceName` is no name in this sense: on Android it is only the bus path
+(`/dev/bus/usb/001/002`), and it changes with every plug. The phone asks
+Android for USB permission in the normal dialog. *Sends:* nothing to the goggles yet, only the system enumeration and
+the permission request. *Stops safely:* two DJI devices and none named, or no permission, or the phone is not the host at all (no `0x2ca3` device in the list — see open question 1) — it says so and
 does nothing. *Skipped on prepared goggles:* no.
 
 **2. Identity request, only `zv902` continues.** The phone claims only the DUML bulk interface the PC program
