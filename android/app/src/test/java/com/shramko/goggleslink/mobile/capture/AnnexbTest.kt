@@ -125,4 +125,27 @@ class AnnexbTest {
         val stream = recordStream(listOf(idr))
         assertEquals(listOf(NAL_RULE_SPS_PPS), unmetRuleNumbers(stream))
     }
+
+    @Test
+    fun `parameter sets in a buffer of their own go into the next picture`() {
+        // Android's encoder hands SPS and PPS over first, alone. Behind an AUD of their own
+        // they would be a picture with no slice and break rule 6 on every phone.
+        val stream = recordedPicture(sps + pps, idr) + recordedPicture(null, slice)
+        assertArrayEquals(AUD + sps + pps + idr + AUD + slice, stream)
+        assertTrue(unmetRuleNumbers(stream).isEmpty())
+        assertEquals(listOf(NAL_RULE_ONE_SLICE), unmetRuleNumbers(AUD + sps + pps + AUD + sps + pps + idr))
+    }
+
+    @Test
+    fun `parameter sets the picture already carries are not written twice`() {
+        assertArrayEquals(AUD + sps + pps + idr, recordedPicture(sps + pps, sps + pps + idr))
+    }
+
+    @Test
+    fun `an AUD the encoder wrote itself is not doubled`() {
+        assertArrayEquals(AUD + sps + pps + idr, recordedPicture(null, AUD + sps + pps + idr))
+        // The same with a 3-byte start code behind the encoder's AUD, and with separate parameter sets.
+        assertArrayEquals(AUD + slice, recordedPicture(null, AUD + slice))
+        assertArrayEquals(AUD + sps + pps + idr, recordedPicture(sps + pps, AUD + idr))
+    }
 }

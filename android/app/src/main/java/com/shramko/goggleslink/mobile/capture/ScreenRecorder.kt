@@ -11,6 +11,7 @@ import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.Looper
+import android.view.Surface
 import java.io.File
 import java.io.FileOutputStream
 
@@ -40,73 +41,102 @@ class ScreenRecorder(
 ) {
 
     private var codec: MediaCodec? = null
+    private var inputSurface: Surface? = null
     private var virtualDisplay: VirtualDisplay? = null
     private val stopHandler = Handler(Looper.getMainLooper())
     @Volatile private var recording = false
 
     /**
+     * Android's own end of the capture: the person presses "stop sharing", the phone locks
+     * or another app starts a capture. The recording then ends the same way the timer ends
+     * it. From Android 14 on (targetSdk 34) this callback has to be registered before
+     * createVirtualDisplay, or that call throws and nothing is recorded.
+     */
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() {
+            this@ScreenRecorder.stop()
+        }
+    }
+
+    /**
      * Start the recording: configure the encoder, mirror the screen into its input
      * surface and drain the encoded access units to a file in the app's storage. The
-     * recording stops by itself after [TEST_DURATION_MS].
+     * recording stops by itself after [TEST_DURATION_MS]. Called on the main thread, the
+     * thread the callback and the timer run on too, so neither can come before the end of
+     * this function.
      */
     fun start() {
+        val file = File(context.getExternalFilesDir(null), "ggl-test-${System.currentTimeMillis()}.h264")
+        var opened: FileOutputStream? = null
         try {
-            val file = File(context.getExternalFilesDir(null), "ggl-test-${System.currentTimeMillis()}.h264")
             val out = FileOutputStream(file)
+            opened = out
             val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-            encoder.configure(encoderFormat(), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            val inputSurface = encoder.createInputSurface()
-            encoder.start()
             codec = encoder
+            encoder.configure(encoderFormat(), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            val surface = encoder.createInputSurface()
+            inputSurface = surface
+            encoder.start()
 
+            projection.registerCallback(projectionCallback, stopHandler)
             virtualDisplay = projection.createVirtualDisplay(
                 "ggl-test-record",
                 ENCODER_WIDTH, ENCODER_HEIGHT, 1,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                inputSurface, null, null,
+                surface, null, null,
             )
 
             recording = true
             val encoderThread = Thread {
-                try {
+                val failure = try {
                     drain(encoder, out)
+                    null
                 } catch (e: Exception) {
-                } finally {
-                    finish(file, out)
+                    e.message ?: e.javaClass.simpleName
                 }
+                finish(file, out, failure)
             }
             encoderThread.start()
 
             // A clean stop after the test duration, even if the encoder stalls.
             stopHandler.postDelayed({ stop() }, TEST_DURATION_MS)
         } catch (e: Exception) {
+            // Nothing is recording: give everything back, so the next try starts clean.
+            try {
+                opened?.close()
+            } catch (closeError: Exception) {
+            }
+            release()
+            file.delete()
             onError(e.message ?: "recorder failed to start")
         }
     }
 
-    /** Stop the recording and release the projection, the encoder and the virtual display. */
+    /**
+     * Ask the recording to end; more than one call does no harm. The encoder is not touched
+     * here: the drain thread sees the flag within one [TIMEOUT_US] wait, writes what it has
+     * and releases everything in [finish], so no two threads ever hold the encoder at once.
+     */
     fun stop() {
         stopHandler.removeCallbacksAndMessages(null)
         recording = false
-        // The drain thread finishes the file and releases the encoder when it ends.
-        codec?.stop()
     }
 
-    /** Release everything once the drain thread is done with the file. */
-    private fun finish(file: File, out: FileOutputStream) {
+    /** Release everything once the drain thread is done with the file, then report. */
+    private fun finish(file: File, out: FileOutputStream, failure: String?) {
         try {
             out.flush()
             out.close()
         } catch (e: Exception) {
         }
-        try {
-            codec?.release()
-        } catch (e: Exception) {
+        release()
+        // A broken or empty file is a failed recording, never "test recorded".
+        val error = failure ?: if (file.length() == 0L) "the encoder gave no picture" else null
+        if (error != null) {
+            file.delete()
+            onError(error)
+            return
         }
-        virtualDisplay?.release()
-        projection.stop()
-        codec = null
-        virtualDisplay = null
         // The recorded stream is checked from its bytes; the rules a phone's encoder does
         // not meet are reported rather than hidden (issue #9).
         val unmet = try {
@@ -117,13 +147,34 @@ class ScreenRecorder(
         onFinished(file, unmet)
     }
 
+    /** Give back the virtual display, the encoder, its surface and the projection. */
+    private fun release() {
+        virtualDisplay?.release()
+        virtualDisplay = null
+        try {
+            codec?.stop()
+        } catch (e: IllegalStateException) {
+            // It never started or is already in an error state; release() below still frees it.
+        }
+        codec?.release()
+        codec = null
+        inputSurface?.release()
+        inputSurface = null
+        // Our own stop() is not news to us: unregister first, so it does not call back.
+        projection.unregisterCallback(projectionCallback)
+        projection.stop()
+    }
+
     /**
      * Drain the encoder's output to the file: every access unit is written with the AUD
-     * the app inserts in front of it, because Android does not promise one (issue #9).
+     * the app inserts in front of it, because Android does not promise one (issue #9). The
+     * encoder hands its SPS and PPS over first, in a buffer of their own that is no picture;
+     * they go into the file with the picture that follows ([recordedPicture]).
      */
     private fun drain(encoder: MediaCodec, out: FileOutputStream) {
         val info = MediaCodec.BufferInfo()
-        while (recording || true) {
+        var parameterSets: ByteArray? = null
+        while (true) {
             val index = encoder.dequeueOutputBuffer(info, TIMEOUT_US)
             if (index == MediaCodec.INFO_TRY_AGAIN_LATER) {
                 if (!recording) break
@@ -146,8 +197,12 @@ class ScreenRecorder(
                 val chunk = ByteArray(info.size)
                 buffer.position(info.offset)
                 buffer.get(chunk, 0, info.size)
-                out.write(AUD)          // the app inserts the AUD before every access unit
-                out.write(chunk)
+                if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
+                    parameterSets = chunk
+                } else {
+                    out.write(recordedPicture(parameterSets, chunk))
+                    parameterSets = null
+                }
             }
             encoder.releaseOutputBuffer(index, false)
             if (!recording) break

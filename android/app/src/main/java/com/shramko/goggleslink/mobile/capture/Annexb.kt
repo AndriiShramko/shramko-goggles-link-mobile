@@ -88,6 +88,26 @@ fun startsWithAud(accessUnit: ByteArray): Boolean =
 fun withAud(accessUnit: ByteArray): ByteArray = AUD + accessUnit
 
 /**
+ * One picture as it goes into the recording: exactly one AUD, then the encoder's SPS and
+ * PPS when it handed them over in a buffer of their own ([parameterSets]) and the picture
+ * does not carry them, then the picture. Written on their own behind an AUD, the parameter
+ * sets would count as a picture with no slice, and every phone would be told that its
+ * encoder breaks the one-slice rule. An AUD the encoder already wrote is replaced, not
+ * doubled, for the same reason.
+ */
+fun recordedPicture(parameterSets: ByteArray?, accessUnit: ByteArray): ByteArray {
+    val headers = nalHeaderOffsets(accessUnit)
+    var from = 0
+    if (nalTypes(accessUnit).firstOrNull() == NAL_AUD && headers.size > 1) {
+        val next = headers[1]
+        from = if (accessUnit[next - 4] == 0.toByte()) next - 4 else next - 3
+    }
+    val picture = accessUnit.copyOfRange(from, accessUnit.size)
+    val missing = if (parameterSets != null && NAL_SPS !in nalTypes(picture)) parameterSets else ByteArray(0)
+    return AUD + missing + picture
+}
+
+/**
  * The recorded stream: every access unit the encoder handed over, each with the AUD the
  * app inserts in front of it (issue #9). The checker's rule 3 — every access unit starts
  * with an AUD — then holds for the whole file.

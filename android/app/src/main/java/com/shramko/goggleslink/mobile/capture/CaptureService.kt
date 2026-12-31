@@ -61,21 +61,23 @@ class CaptureService : Service() {
         if (projection == null) {
             // The consent was denied or expired: a fresh one is asked for next time.
             broadcast("denied", null, null)
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
 
         broadcast("started", null, null)
+        // stopSelf(startId), not stopSelf(): when a second test is started, Android ends the
+        // first one's projection, and the end of the first must not stop the second.
         recorder = ScreenRecorder(
             context = applicationContext,
             projection = projection,
             onFinished = { file, unmet ->
                 broadcast("finished", file.name, unmet)
-                stopSelf()
+                stopSelf(startId)
             },
             onError = { message ->
                 broadcast("error", message, null)
-                stopSelf()
+                stopSelf(startId)
             },
         )
         recorder?.start()
@@ -85,6 +87,7 @@ class CaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        recorder?.stop()
         recorder = null
         super.onDestroy()
     }
