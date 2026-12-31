@@ -40,8 +40,8 @@ object DumlV2Video {
 
     /**
      * One V2 video packet, ready to LogicLink-wrap: the header, the 32-byte video metadata, the encoded
-     * chunk and the CRC16. [sequence] counts packets (the V2 header carries its low 16 bits, the metadata
-     * the full 32-bit fragment counter, as YMirror does); [timestampMs] is the millisecond stamp shared by
+     * chunk and the CRC16. [sequence] counts packets, 32 bits in the V2 header and 32 bits as the metadata's
+     * fragment counter (MOBILE_PROTOCOL.md "DUML V2"); [timestampMs] is the millisecond stamp shared by
      * all packets of a picture, truncated to 32 bits and sign-extended to 64 (MOBILE_PROTOCOL.md).
      */
     fun packet(chunk: ByteArray, sequence: Int, timestampMs: Int, at: Position): ByteArray {
@@ -53,7 +53,7 @@ object DumlV2Video {
         val total = HEADER + chunk.size + 2
         putLe16(h, 3, total) // total length including the checksums
         putLe16(h, 5, (ACK and 7) shl 5) // (ack & 7) << 5
-        putLe16(h, 7, sequence and 0xFFFF) // the V2 header sequence (low 16 bits)
+        putLe32(h, 7, sequence)
         putLe32(h, 11, SENDER)
         putLe16(h, 15, SENDER_INDEX)
         putLe32(h, 17, RECEIVER)

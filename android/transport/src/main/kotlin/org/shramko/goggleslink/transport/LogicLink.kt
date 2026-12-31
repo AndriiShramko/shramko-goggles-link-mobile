@@ -46,7 +46,7 @@ object LogicLink {
 
     /**
      * The inner DUML packet of a LogicLink-wrapped write, or null when [data] is not a whole wrapped
-     * packet. The guard checks the inner packet; the wrapper is transport framing the USB layer strips.
+     * packet. The guard checks the inner packet, and only then is the wrapper put around it.
      */
     fun unwrap(data: ByteArray): ByteArray? {
         if (data.size < HEADER || data[0] != 0x55.toByte() || data[1] != 0xCC.toByte()) return null
