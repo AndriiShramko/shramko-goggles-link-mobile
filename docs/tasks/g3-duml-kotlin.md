@@ -34,7 +34,7 @@ only has to call it.
 4. **Not ported, on purpose:** `dev_scan_candidates` (the developer-only 0x60-0x6F scan) and everything N3
    (`n3_cmd_pkt` and the `N3_*` values). Add a test that no public function can build a packet with cmd_set `0x07`
    and a cmd_id from 0x60 to 0x6F other than 0x64.
-5. **tinkerglass check as pure logic:** goggles with bcdDevice `0x0540` run tinkerglass' USB mode; the gate refuses
+5. **tinkerglass check as pure logic:** goggles with bcdDevice `0x0540` to `0x0542` run tinkerglass' USB mode; the gate refuses
    before the first packet (from `tinkerglass_guard.py`). The USB code passes the descriptor value in.
 
 ## Done means

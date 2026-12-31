@@ -20,7 +20,7 @@ one interface, sends **only the identity request**, reads the reply, names the m
 
 1. Find the goggles: vendor `0x2ca3`, product `0x0020`, and the bus name check of #10 (Goggles 3, Integra, N3 and some
    drones share that id). Ask Android for USB permission in the normal dialog.
-2. Before any packet: read bcdDevice from the device descriptor; `0x0540` means tinkerglass' USB mode, so stop and
+2. Before any packet: read bcdDevice from the device descriptor; `0x0540` to `0x0542` mean tinkerglass' USB mode, so stop and
    say so (the gate of g3-duml-kotlin decides; this code only passes the value in).
 3. Claim only the DUML bulk interface the main project uses: interface 4, endpoints `0x04` OUT and `0x85` IN (the
    first port of `enable_plan`; `goggles_usb.py` knows a second one, interface 1, try it only the same way).
@@ -66,7 +66,7 @@ Repository: https://github.com/AndriiShramko/shramko-goggles-link-mobile (fork i
 Read AGENTS.md, docs/tasks/g3-usb-handshake.md and docs/tasks/g3-duml-kotlin.md. In
 https://github.com/AndriiShramko/shramko-goggles-link read orchestrator/goggles_usb.py (detect), orchestrator/
 service_mode.py (the 2-second retry) and orchestrator/tinkerglass_guard.py. Write Android code that finds DJI
-Goggles 3 as a USB device (vendor 0x2ca3, product 0x0020, bus name check), stops on bcdDevice 0x0540, claims only the
+Goggles 3 as a USB device (vendor 0x2ca3, product 0x0020, bus name check), stops on bcdDevice 0x0540 to 0x0542, claims only the
 DUML bulk interface (interface 4, endpoints 0x04 and 0x85, checked against ff/43/01), sends only the identity request through the g3-duml-kotlin
 gate, parses the model and closes. Put every USB call behind a small interface and test all cases on the JVM with a
 fake device. Never run it against real goggles: the maintainer does that after review. Commit with `git commit -s`

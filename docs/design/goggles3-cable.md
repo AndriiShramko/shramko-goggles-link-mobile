@@ -49,9 +49,9 @@ switched on stay silent for several seconds, so it asks again every 2 s up to a 
 releases the interface and closes in every case. *Skipped:* no.
 
 **3. The tinkerglass guard.** Before any further packet the phone reads `bcdDevice` from the device descriptor
-(no transfer). `0x0540` is tinkerglass' USB mode: our receiver and tinkerglass must never act on the same
+(no transfer). `0x0540` to `0x0542` are tinkerglass' USB mode: our receiver and tinkerglass must never act on the same
 goggles, so it stops and says how to turn tinkerglass off (the guard text from `orchestrator/tinkerglass_guard.py`).
-*Sends:* nothing. *Stops safely:* on `0x0540` it refuses before the first packet; the guard is read-only and
+*Sends:* nothing. *Stops safely:* on these three it refuses before the first packet; the guard is read-only and
 never raises. *Skipped:* no.
 
 **4. The handshake.** Through the gate the phone sends the handshake sequence `enable_plan` builds (its init and
@@ -94,7 +94,7 @@ receiver's port `42420` on the goggles (`EP_PORT`). *Sends:* the ADB forward req
 forward fails, the phone stops. *Skipped:* no.
 
 **11. Stream in the Eyepiece protocol.** The phone captures the screen (MediaProjection), encodes H.264 with
-MediaCodec — B-frames off, a keyframe interval, low-latency mode, the app inserting the access-unit delimiter
+MediaCodec — B-frames off, a keyframe interval, the app inserting the access-unit delimiter
 itself and counting slices per picture, because Android guarantees neither — and sends it to the receiver in the
 Eyepiece protocol over the forward. It keeps the main project's frame cap (a large keyframe once turned the
 goggles' screen black until a power cycle on the PC route), so no frame is sent over the cap. *Sends:* Eyepiece
