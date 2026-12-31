@@ -112,6 +112,8 @@ class MainActivity : Activity() {
             when (obj.optString("cmd")) {
                 "detect" -> detect()
                 "record" -> requestRecord()
+                "recording" -> emitRecording()
+                "delete_recording" -> deleteRecording()
             }
         }
 
@@ -136,10 +138,11 @@ class MainActivity : Activity() {
 
     /**
      * The test recording of issue #9. From Android 13 on the "Recording" notice is hidden
-     * until the person allows notices, so that is asked first; then comes the screen-capture consent. The page calls this from its own thread.
+     * until the person allows notices, so that is asked first; then comes the
+     * screen-capture consent. The page calls this from its own thread.
      */
     private fun requestRecord() = runOnUiThread {
-        if (!asking) {
+        if (!asking && !CaptureService.running) {
             asking = true
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -172,14 +175,27 @@ class MainActivity : Activity() {
         if (requestCode != REQUEST_RECORD) return
         asking = false
         if (resultCode == Activity.RESULT_OK && data != null) {
-            val service = Intent(this, CaptureService::class.java)
-                .putExtra(CaptureService.EXTRA_RESULT_CODE, resultCode)
-                .putExtra(CaptureService.EXTRA_RESULT_DATA, data)
-            startForegroundService(service)
+            CaptureService.start(this, resultCode, data)
         } else {
             // The consent was denied: the page shows a plain line and asks again next time.
             emitEvent(JSONObject().put("event", "record").put("data", JSONObject().put("status", "denied")).toString())
         }
+    }
+
+    /** Tell the page whether a test records right now and, if not, where the last one is. */
+    private fun emitRecording() {
+        val running = CaptureService.running
+        val file = CaptureService.recordingFile(this)
+        val data = JSONObject().put("running", running)
+        if (!running && file.isFile) data.put("path", file.path)
+        emitEvent(JSONObject().put("event", "recording").put("data", data).toString())
+    }
+
+    /** The person pressed "Delete the recording". A test that is recording is left alone. */
+    private fun deleteRecording() {
+        if (CaptureService.running) return
+        val status = if (CaptureService.recordingFile(this).delete()) "deleted" else "not_deleted"
+        emitEvent(JSONObject().put("event", "record").put("data", JSONObject().put("status", status)).toString())
     }
 
     /** Hand one event to the page through the JS bridge (docs/plan.md). */

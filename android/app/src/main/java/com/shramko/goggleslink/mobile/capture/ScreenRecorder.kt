@@ -2,7 +2,6 @@
  * Part of the Shramko Goggles Link family; independent project, not made or endorsed by DJI. */
 package com.shramko.goggleslink.mobile.capture
 
-import android.content.Context
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
@@ -18,7 +17,7 @@ import java.io.FileOutputStream
 /**
  * The 10-second test recorder of issue #9 (stage M2.3): it captures the phone's screen
  * with [MediaProjection] and encodes it with [MediaCodec] to H.264 the way the goggles
- * need it, then saves the recording to the app's storage. No USB and no goggles are
+ * need it, then saves the recording to [file]. No USB and no goggles are
  * touched — the recording stays on the phone unless the person shares it.
  *
  * The encoder is configured for the main project's docs/ARCHITECTURE.md "Encoder
@@ -34,9 +33,9 @@ import java.io.FileOutputStream
  * phone's encoder makes of the configuration only a phone can show.
  */
 class ScreenRecorder(
-    private val context: Context,
+    private val file: File,
     private val projection: MediaProjection,
-    private val onFinished: (File, List<Int>) -> Unit,
+    private val onFinished: (List<Int>) -> Unit,
     private val onError: (String) -> Unit,
 ) {
 
@@ -60,13 +59,12 @@ class ScreenRecorder(
 
     /**
      * Start the recording: configure the encoder, mirror the screen into its input
-     * surface and drain the encoded access units to a file in the app's storage. The
-     * recording stops by itself after [TEST_DURATION_MS]. Called on the main thread, the
+     * surface and drain the encoded access units to [file], which replaces the test before
+     * it. The recording stops by itself after [TEST_DURATION_MS]. Called on the main thread, the
      * thread the callback and the timer run on too, so neither can come before the end of
      * this function.
      */
     fun start() {
-        val file = File(context.getExternalFilesDir(null), "ggl-test-${System.currentTimeMillis()}.h264")
         var opened: FileOutputStream? = null
         try {
             val out = FileOutputStream(file)
@@ -93,7 +91,7 @@ class ScreenRecorder(
                 } catch (e: Exception) {
                     e.message ?: e.javaClass.simpleName
                 }
-                finish(file, out, failure)
+                finish(out, failure)
             }
             encoderThread.start()
 
@@ -145,7 +143,7 @@ class ScreenRecorder(
     }
 
     /** Release everything once the drain thread is done with the file, then report. */
-    private fun finish(file: File, out: FileOutputStream, failure: String?) {
+    private fun finish(out: FileOutputStream, failure: String?) {
         try {
             out.flush()
             out.close()
@@ -166,7 +164,7 @@ class ScreenRecorder(
         } catch (e: Exception) {
             emptyList()
         }
-        onFinished(file, unmet)
+        onFinished(unmet)
     }
 
     /** Give back the virtual display, the encoder, its surface and the projection. */

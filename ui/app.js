@@ -139,9 +139,11 @@
   /* stream: the 10-second encoder test (issue #9). The Android shell answers a "record"
    * command through the JS bridge: it asks for the screen-capture consent (fresh each
    * time, as Android 14 requires), records in a foreground service and reports the result
-   * back here, including the rules a phone's encoder does not meet. The web prototype and
-   * the iPhone shell have no bridge, so the button stays hidden there. */
+   * back here, including the rules a phone's encoder does not meet. "recording" asks where
+   * the file is and whether a test runs, "delete_recording" deletes it. The web prototype
+   * and the iPhone shell have no bridge, so the button stays hidden there. */
   var recordEvent = null;
+  var RECORD_KEY = {deleted: 'stream.record_deleted', not_deleted: 'stream.record_not_deleted'};
   function renderRecordStatus() {
     var el = document.getElementById('record-status');
     if (!el) { return; }
@@ -157,13 +159,19 @@
     } else if (recordEvent.status === 'denied') {
       el.textContent = t('stream.record_denied');
     } else {
-      el.textContent = t('stream.record_error');
+      el.textContent = t(RECORD_KEY[recordEvent.status] || 'stream.record_error');
     }
   }
-  function recordTest() {
+  function recordCommand(cmd) {
     if (window.gogglesBridge && window.gogglesBridge.post) {
-      window.gogglesBridge.post(JSON.stringify({cmd: 'record'}));
+      window.gogglesBridge.post(JSON.stringify({cmd: cmd}));
     }
+  }
+  function renderRecording(data) {
+    document.getElementById('record-test').disabled = !!data.running;
+    document.getElementById('record-file').hidden = !data.path;
+    document.getElementById('record-path').textContent = data.path || '';
+    if (data.running && !recordEvent) { recordEvent = {status: 'started'}; renderRecordStatus(); }
   }
   window.onNativeEvent = function (arg) {
     var event;
@@ -171,7 +179,8 @@
     if (event && event.event === 'detect' && JSON.stringify(event.data) !== JSON.stringify(usbDetect)) {
       usbDetect = event.data; renderUsbStatus();
     }
-    if (event && event.event === 'record') { recordEvent = event.data; renderRecordStatus(); }
+    if (event && event.event === 'record') { recordEvent = event.data; renderRecordStatus(); recordCommand('recording'); }
+    if (event && event.event === 'recording') { renderRecording(event.data); }
   };
 
   /* projects: cards from ecosystem.json (the same file every app of the family is meant to read) */
@@ -338,10 +347,11 @@
     route();
     document.getElementById('lang-pick').addEventListener('change', function (ev) { setLang(ev.target.value); });
     document.getElementById('theme-pick').addEventListener('change', function (ev) { setTheme(ev.target.value); });
-    var recordBtn = document.getElementById('record-test');
-    if (recordBtn) { recordBtn.addEventListener('click', recordTest); }
+    document.getElementById('record-test').addEventListener('click', function () { recordCommand('record'); });
+    document.getElementById('record-delete').addEventListener('click', function () { recordCommand('delete_recording'); });
     if (window.gogglesBridge && window.gogglesBridge.post) {
       document.getElementById('record-box').hidden = false;
+      recordCommand('recording');
       setInterval(function () { if (!document.hidden) { detectUsb(); } }, USB_ASK_MS);
     }
     window.addEventListener('hashchange', onHash);

@@ -13,6 +13,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
 import com.shramko.goggleslink.mobile.R
+import java.io.File
 import org.json.JSONObject
 
 /**
@@ -66,13 +67,13 @@ class CaptureService : Service() {
         }
 
         report("started", null, null)
-        // stopSelf(startId), not stopSelf(): when a second test is started, Android ends the
-        // first one's projection, and the end of the first must not stop the second.
+        // stopSelf(startId), not stopSelf(): once "finished" is reported a new test may start,
+        // and the end of the first must not stop the second.
         recorder = ScreenRecorder(
-            context = applicationContext,
+            file = recordingFile(this),
             projection = projection,
-            onFinished = { file, unmet ->
-                report("finished", file.name, unmet)
+            onFinished = { unmet ->
+                report("finished", null, unmet)
                 stopSelf(startId)
             },
             onError = { message ->
@@ -94,6 +95,7 @@ class CaptureService : Service() {
 
     /** Tell the activity (and through it the page) what the recording did, as one event. */
     private fun report(status: String, detail: String?, unmet: List<Int>?) {
+        if (status != "started") running = false
         val data = JSONObject().put("status", status)
         if (detail != null) data.put("detail", detail)
         if (unmet != null) data.put("unmet", org.json.JSONArray(unmet))
@@ -123,8 +125,29 @@ class CaptureService : Service() {
          */
         @Volatile var listener: ((String) -> Unit)? = null
 
-        const val EXTRA_RESULT_CODE = "resultCode"
-        const val EXTRA_RESULT_DATA = "resultData"
+        /**
+         * True from the start of a test to its report. One test at a time: a second one would
+         * make Android end the first early, and the page would call that a finished test.
+         */
+        @Volatile var running = false
+            private set
+
+        /** Start a test with the consent's result; does nothing while another one records. */
+        fun start(context: Context, resultCode: Int, data: Intent) {
+            if (running) return
+            context.startForegroundService(
+                Intent(context, CaptureService::class.java)
+                    .putExtra(EXTRA_RESULT_CODE, resultCode)
+                    .putExtra(EXTRA_RESULT_DATA, data),
+            )
+            running = true
+        }
+
+        /** The one recording this app keeps: a new test replaces it. */
+        fun recordingFile(context: Context) = File(context.getExternalFilesDir(null), "ggl-test.h264")
+
+        private const val EXTRA_RESULT_CODE = "resultCode"
+        private const val EXTRA_RESULT_DATA = "resultData"
         private const val CHANNEL_ID = "ggl-capture"
         private const val NOTIFICATION_ID = 1002
     }

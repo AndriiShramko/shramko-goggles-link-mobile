@@ -115,6 +115,8 @@ legend{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercas
 .status p{color:var(--muted)}
 .status .pick{color:var(--txt);font-size:14px}
 .startnote{text-align:center;color:var(--warn);font-weight:600;margin:8px 0 16px}
+#record-path{overflow-wrap:anywhere}
+#record-delete{margin-top:8px}
 .goal{border-color:var(--violet)}
 
 /* projects */
