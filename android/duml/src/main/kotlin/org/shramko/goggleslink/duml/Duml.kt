@@ -2,8 +2,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (c) 2026 Andrii Shramko and the Shramko Goggles Link mobile contributors.
  *
- * Ported from the main project's orchestrator/duml.py and the model-code lookup of
- * orchestrator/device_profiles.py (Shramko Goggles Link,
+ * Ported from the main project's orchestrator/duml.py, the model-code lookup of
+ * orchestrator/device_profiles.py and the reply rule of orchestrator/hand_over.py (Shramko Goggles Link,
  * https://github.com/AndriiShramko/shramko-goggles-link). duml.py was in turn ported from
  * grom-labs/toolya core/src/lib.rs + contract.rs (AGPL-3.0). The full credit
  * chain is in the repository NOTICE. This is a pure Kotlin/JVM port: no Android types, no I/O.
@@ -43,6 +43,9 @@ object Duml {
     /** Receiver type 28, index 1 (0x3C), as goggles-bridge addresses ZV900/ZV901. */
     const val IDENTITY_DST = 0x3C
 
+    /** The sequence of the identity request, and so of the reply to it (goggles_usb.py IDENTITY_SEQ). */
+    const val IDENTITY_SEQ = 0x2700
+
     /** (cmd_set, cmd_id) of the identity request - the only packet a non-zv902 node may get. */
     val IDENTITY_KIND: Pair<Int, Int> = 0x00 to 0xFF
 
@@ -53,7 +56,12 @@ object Duml {
         // duml.py asserts this at import. A mismatch means the framing/CRC port is wrong, so the
         // library refuses to build any packet: the exception surfaces on first use of Duml and the
         // object never finishes initializing.
-        val actual = toHex(adbEnablePkt(0x2711))
+        selfCheck(adbEnablePkt(0x2711))
+    }
+
+    /** Throws unless [packet] is the known enable packet; on its own so that a test can give it a wrong one. */
+    internal fun selfCheck(packet: ByteArray) {
+        val actual = toHex(packet)
         require(actual == KNOWN_ENABLE_PACKET) {
             "DUML self-check failed: enable packet $actual != $KNOWN_ENABLE_PACKET"
         }
@@ -116,7 +124,7 @@ object Duml {
         makePkt(WMS, CMDSET_WMS, 0x64, bytesOf(0x01), 0x40, seq)
 
     /** The identity request 00/ff - the only packet a node not yet known as zv902 may receive. */
-    fun identityPkt(seq: Int = 0x2700): ByteArray =
+    fun identityPkt(seq: Int = IDENTITY_SEQ): ByteArray =
         makePkt(IDENTITY_DST, IDENTITY_KIND.first, IDENTITY_KIND.second, bytesOf(0x00), 0x40, seq)
 
     /** (cmd_set, cmd_id) of a framed DUML packet, or null for something too short to parse. */
@@ -125,7 +133,8 @@ object Duml {
 
     /**
      * The model code (e.g. "zv901") named in an identity / version reply (an "E3T ZV90x" string),
-     * or null. Tries the reassembled frame payloads first, then the raw bytes, as duml.py does.
+     * or null. Tries the reassembled frame payloads first, then the raw bytes, as duml.py does. It looks at no
+     * checksum and no sender: for a text on a screen only. What opens the gate is [identityReply].
      */
     fun parseIdentity(blob: ByteArray): String? {
         for (src in listOf(reassemble(blob), blob)) {
@@ -133,6 +142,59 @@ object Duml {
             if (code != null) return code
         }
         return null
+    }
+
+    /**
+     * The text of the goggles' reply to our identity request in the bytes [read], or null. A reply counts only as a
+     * whole packet with valid checksums, the response bit, command 00/ff, from 28/1 to us, with our sequence and
+     * status 00 (bridge_goggles2.py match_identity, the rule of hand_over.py says_goggles3).
+     */
+    fun identityReply(read: ByteArray): String? {
+        fun at(i: Int) = read[i].toInt() and 0xFF
+        var k = 0
+        while (k + 13 <= read.size) {
+            val word = at(k + 1) or (at(k + 2) shl 8)
+            val size = word and 0x3FF
+            val whole = at(k) == 0x55 && word shr 10 == 1 && size >= 13 && k + size <= read.size &&
+                crc8(read.copyOfRange(k, k + 3)) == at(k + 3) &&
+                crc16(read.copyOfRange(k, k + size - 2)) == (at(k + size - 2) or (at(k + size - 1) shl 8))
+            if (!whole) {
+                k++
+                continue
+            }
+            if (at(k + 4) == IDENTITY_DST && at(k + 5) == HOST && (at(k + 6) or (at(k + 7) shl 8)) == IDENTITY_SEQ &&
+                at(k + 8) and 0x80 != 0 && (at(k + 9) to at(k + 10)) == IDENTITY_KIND && size > 13 && at(k + 11) == 0
+            ) {
+                return String(read, k + 12, size - 14, Charsets.ISO_8859_1)
+            }
+            k += size
+        }
+        return null
+    }
+
+    /** True for an identity text that starts exactly with "E3T ZV902" and names no other model (is_goggles3). */
+    fun namesGoggles3(text: String): Boolean {
+        val shown = text.substringBefore('\u0000').take(80)
+        return (shown == "E3T ZV902" || shown.startsWith("E3T ZV902 ")) && codeOf(shown) == "zv902"
+    }
+
+    /** True when the bytes read during the handshake hold the answer it waits for. */
+    fun answersHandshake(read: ByteArray): Boolean = EXPECT in String(read, Charsets.ISO_8859_1)
+
+    /** The model code in the `id` attribute of the handshake's answer, or null (duml.py parse_version). */
+    fun handshakeModel(read: ByteArray): String? {
+        for (src in listOf(reassemble(read), read)) {
+            val text = printable(src)
+            val id = attribute(text, "id=\"")
+            if (id != null || attribute(text, "formal=\"") != null || attribute(text, "version=\"") != null) return codeOf(id)
+        }
+        return null
+    }
+
+    private fun attribute(text: String, key: String): String? {
+        val from = text.indexOf(key)
+        val to = if (from < 0) -1 else text.indexOf('"', from + key.length)
+        return if (to < 0) null else text.substring(from + key.length, to).trim().ifEmpty { null }
     }
 
     /** Concatenate DUML frame payloads, dropping the 0x55 header and the crc16, as duml.reassemble. */
@@ -199,7 +261,8 @@ object Duml {
     // The model registry of the main project's device_profiles.py; only the codes matter here.
     private val PROFILE_CODES = listOf("zv902", "zv901", "zv900", "zv300")
 
-    private fun codeOf(deviceId: String?): String? {
+    /** The one model code a device id or identity text names, or null (device_profiles.py code_of). */
+    fun codeOf(deviceId: String?): String? {
         if (deviceId.isNullOrEmpty()) return null
         val low = deviceId.lowercase()
         val hits = PROFILE_CODES.filter { it in low }
