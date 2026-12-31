@@ -28,7 +28,7 @@ It sends **nothing** to the goggles.
 - Records a 10-second H.264 test of the phone's screen, after Android's own consent
   dialog, into one file in the app's folder on the phone (#9),
   `Android/data/com.shramko.goggleslink.mobile/files/ggl-test.h264`. The Stream screen
-  shows the path and has a button that deletes the file; a new test replaces it. The app
+  shows the path and has a button that deletes the file; a new test replaces it once it has worked. The app
   does not send the file anywhere, and the app is left out of Android's cloud backup.
 - Asks, from Android 13 on, whether it may show notices, so that the "Recording" notice is
   seen. A no does not stop the test.

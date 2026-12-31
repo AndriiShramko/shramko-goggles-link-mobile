@@ -25,9 +25,13 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.ShramkoGogglesLink">
+        <!-- singleTask: one copy of the screen. Android's offer to open the app for plugged-in
+             goggles would otherwise put a second copy on top, and once that one is closed the
+             first would hear nothing more of a running test. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

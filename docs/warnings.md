@@ -21,8 +21,9 @@ phone yet. It shows the prototype on the phone and does two more things:
   opens no USB device and sends nothing to the goggles, so it changes nothing on them. When you plug goggles in,
   Android itself may offer to open the app.
 - It records the phone's screen for ten seconds, only after you press the button and agree in Android's dialog.
-  Everything on the screen is in the recording, messages too. The file stays on the phone; the app shows where it is and can
-  delete it.
+  Everything on the screen is in the recording, messages too. The file stays on the phone; the app shows where it is
+  and can delete it. On Android 8 and 9 other apps with the storage permission can read the recording, and on
+  Android 10 some older apps can too.
 
 It does not stream, and the Start button is off there too.
 

@@ -149,7 +149,8 @@ These apps are one part of a family of open projects for DJI goggles. The same l
 - The prototype in `ui/` does nothing to goggles or USB devices and collects nothing. It is a web page.
 - The Android test app reads the phone's list of USB devices and opens none of them. It records the screen for ten
   seconds, only after you press the button and agree in Android's own dialog. The recording stays on the phone; the
-  app shows where the file is and can delete it.
+  app shows where the file is and can delete it. On Android 8 and 9 other apps with the storage permission can read
+  the recording, and on Android 10 some older apps can too.
 - The future cable route to Goggles 3 would do on the goggles what the PC program does: a temporary root through the
   goggles' service mode and our receiver in `/vendor/natartos/`. Read
   [docs/warnings.md](docs/warnings.md) and the main project's

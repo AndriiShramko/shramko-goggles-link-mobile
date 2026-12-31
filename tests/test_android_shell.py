@@ -110,7 +110,8 @@ def test_the_end_of_one_test_does_not_stop_the_next():
 
 def test_one_test_at_a_time():
     app = _app()
-    assert _body(app['CaptureService.kt'], 'start').startswith('if (running) return ')
+    start = _body(app['CaptureService.kt'], 'start')
+    assert start.startswith('if (running) return ') and start.endswith(' running = true'), start
     assert _body(app['CaptureService.kt'], 'report').startswith('if (status != "started") running = false ')
     assert '!CaptureService.running' in _body(app['MainActivity.kt'], 'requestRecord')
     assert 'startForegroundService' not in app['MainActivity.kt'], 'only CaptureService.start may start a test'
@@ -119,7 +120,7 @@ def test_one_test_at_a_time():
 def test_a_failed_start_gives_everything_back():
     code = _app()['ScreenRecorder.kt']
     failed = _body(code, 'start').rsplit('catch (e: Exception)', 1)[1]
-    steps = [failed.find(s) for s in ('opened?.close()', 'release()', 'file.delete()', 'onError(')]
+    steps = [failed.find(s) for s in ('opened?.close()', 'release()', 'part.delete()', 'onError(')]
     assert -1 not in steps and steps == sorted(steps), failed
     # the projection is Android's "this app sees your screen": it must not outlive the test
     release = _body(code, 'release')
@@ -147,3 +148,62 @@ def test_the_person_can_find_and_delete_the_recording():
     # every command the page sends is one the app answers
     sent = set(re.findall(r"recordCommand\('(\w+)'\)", script)) | set(re.findall(r"cmd: '(\w+)'", script))
     assert sent == set(re.findall(r'"(\w+)" ->', _body(app['MainActivity.kt'], 'post'))) and 'delete_recording' in sent
+
+
+def test_the_encoder_is_not_asked_for_low_latency():
+    # Android's older encoder layer refuses the key for every encoder: no test could be recorded on such a phone
+    assert 'LOW_LATENCY' not in _app()['ScreenRecorder.kt']
+
+
+def test_there_is_one_copy_of_the_screen_and_it_hears_the_test():
+    manifest = (MAIN / 'AndroidManifest.xml').read_text(encoding='utf-8')
+    screen = re.search(r'<activity\b[^>]*android:name="\.MainActivity"[^>]*>', manifest).group(0)
+    assert 'android:launchMode="singleTask"' in screen
+    # a screen that Android makes anew listens at once, and its page asks whether a test runs
+    assert 'CaptureService.listener = recordListener' in _body(_app()['MainActivity.kt'], 'onCreate')
+    script = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
+    assert "recordCommand('recording');" in script[script.index('function start()'):]
+
+
+def test_a_failed_test_leaves_the_old_recording():
+    code = _app()['ScreenRecorder.kt']
+    assert re.findall(r'FileOutputStream\((\w+)\)', code) == ['part'] and 'file.delete()' not in code
+    end = _body(code, 'finish')
+    # it takes the old one's place only after it is known to hold pictures; else it goes away
+    steps = [end.find(s) for s in ('failure ?: when {', 'part.length() == 0L ->', '!part.renameTo(file) ->', 'part.delete()', 'onError(', 'onFinished(')]
+    assert -1 not in steps and steps == sorted(steps), end
+    # a test cut short with the app is not left lying on the phone, where nobody would see it
+    assert 'CaptureService.dropUnfinished(this)' in _body(_app()['MainActivity.kt'], 'onCreate')
+
+
+def test_a_phone_without_a_capture_dialog_is_told_so():
+    code = _app()['MainActivity.kt']
+    assert re.search(r'try \{ startActivityForResult\(.*\) \} catch \(e: ActivityNotFoundException\) \{ asking = false '
+                     r'emitRecord\("unsupported"\) \}', _body(code, 'askForConsent'))
+    assert code.count('startActivityForResult(') == 1
+    # the page has a sentence for every answer the app gives
+    script = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
+    for status in re.findall(r'emitRecord\("(\w+)"\)', code) + ['deleted', 'not_deleted']:
+        assert re.search(r"\b%s: 'stream\.|=== '%s'" % (status, status), script), status
+
+
+def test_a_running_test_is_not_deleted():
+    assert _body(_app()['MainActivity.kt'], 'deleteRecording').startswith('if (CaptureService.running) return ')
+
+
+def test_an_encoder_that_refused_is_given_back():
+    code = _app()['ScreenRecorder.kt']
+    # a phone has few encoders; one that is kept is missing for the second try and for every other app
+    assert re.search(r'try \{ encoder\.configure\(.*\) \} catch \(e: Exception\) \{ encoder\.release\(\) throw e \}',
+                     _body(code, 'configuredEncoder'))
+    assert code.count('.configure(') == 1
+
+
+def test_the_recording_ends_after_ten_seconds():
+    code = _app()['ScreenRecorder.kt']
+    assert re.search(r'const val TEST_DURATION_MS = 10_000L\b', code)
+    assert 'stopHandler.postDelayed({ stop() }, TEST_DURATION_MS)' in _body(code, 'start')
+    assert _body(code, 'stop').endswith('recording = false')
+    # both when the encoder is silent and when it keeps giving pictures
+    assert re.search(r'INFO_TRY_AGAIN_LATER\) \{ if \(!recording\) break', _body(code, 'drain'))
+    assert _body(code, 'drain').endswith('encoder.releaseOutputBuffer(index, false) if (!recording) break }')
