@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DJI goggles on the USB bus (issue #10): VID 0x2CA3 (11427), PID 0x0020 (32).
+         Goggles 3, Integra, N3 and some drones share this id, so the app never picks
+         by VID:PID alone — selectGoggles() picks by the device's name on the bus. -->
+    <usb-device vendor-id="11427" product-id="32" />
+</resources>

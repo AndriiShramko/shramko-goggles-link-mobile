@@ -6,6 +6,9 @@
          through an ACTION_VIEW intent, so the app itself never touches the network
          (issue #7: "no INTERNET-only features in the page"). -->
 
+    <!-- The phone is the USB host of the goggles on the cable route (issue #10). -->
+    <uses-feature android:name="android.hardware.usb.host" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -21,6 +24,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The device filter (vendor 0x2ca3) tells Android which USB devices this
+                 app is interested in; the pick still refuses by name, because Goggles 3,
+                 Integra, N3 and some drones share that id (issue #10). -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/device_filter" />
         </activity>
     </application>
 

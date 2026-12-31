@@ -50,6 +50,9 @@ dependencies {
     // WebViewAssetLoader serves the ui/ assets over the reserved appassets domain
     // so the page's fetch() of the i18n and ecosystem JSON files works (issue #7).
     implementation("androidx.webkit:webkit:1.12.1")
+    // The goggles pick (issue #10) is a pure Kotlin rule with no Android types,
+    // so its unit tests run on the JVM (gradle :app:testDebugUnitTest).
+    testImplementation("junit:junit:4.13.2")
 }
 
 // Make sure the UI is copied before the assets are merged into the APK.
