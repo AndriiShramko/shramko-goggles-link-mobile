@@ -128,6 +128,8 @@
       text.textContent = t(USB_REASON_KEY[usbDetect.reason] || 'connect.usb_none');
     }
   }
+  /* asked again and again while the page is on screen: a cable that was pulled must not stay "found" */
+  var USB_ASK_MS = 3000;
   function detectUsb() {
     if (window.gogglesBridge && window.gogglesBridge.post) {
       window.gogglesBridge.post(JSON.stringify({cmd: 'detect'}));
@@ -137,8 +139,8 @@
   /* stream: the 10-second encoder test (issue #9). The Android shell answers a "record"
    * command through the JS bridge: it asks for the screen-capture consent (fresh each
    * time, as Android 14 requires), records in a foreground service and reports the result
-   * back here, including the rules a phone's encoder does not meet. The web prototype has
-   * no bridge, so the button does nothing there. */
+   * back here, including the rules a phone's encoder does not meet. The web prototype and
+   * the iPhone shell have no bridge, so the button stays hidden there. */
   var recordEvent = null;
   function renderRecordStatus() {
     var el = document.getElementById('record-status');
@@ -166,7 +168,9 @@
   window.onNativeEvent = function (arg) {
     var event;
     try { event = JSON.parse(arg); } catch (e) { return; }
-    if (event && event.event === 'detect') { usbDetect = event.data; renderUsbStatus(); }
+    if (event && event.event === 'detect' && JSON.stringify(event.data) !== JSON.stringify(usbDetect)) {
+      usbDetect = event.data; renderUsbStatus();
+    }
     if (event && event.event === 'record') { recordEvent = event.data; renderRecordStatus(); }
   };
 
@@ -336,6 +340,10 @@
     document.getElementById('theme-pick').addEventListener('change', function (ev) { setTheme(ev.target.value); });
     var recordBtn = document.getElementById('record-test');
     if (recordBtn) { recordBtn.addEventListener('click', recordTest); }
+    if (window.gogglesBridge && window.gogglesBridge.post) {
+      document.getElementById('record-box').hidden = false;
+      setInterval(function () { if (!document.hidden) { detectUsb(); } }, USB_ASK_MS);
+    }
     window.addEventListener('hashchange', onHash);
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });

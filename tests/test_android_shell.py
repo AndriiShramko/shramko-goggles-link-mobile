@@ -26,3 +26,20 @@ def test_a_capture_registers_its_callback_before_the_virtual_display():
         register = code.find('.registerCallback(')
         assert 0 <= register < code.find('.createVirtualDisplay('), path.name
         assert re.search(r'MediaProjection\.Callback\(\)\s*\{\s*override fun onStop\(\)\s*\{\s*\S*stop\(\)', code), path.name
+
+
+def test_what_the_app_may_do_and_that_nothing_leaves_the_phone():
+    manifest = re.sub(r'<!--.*?-->', '', (MAIN / 'AndroidManifest.xml').read_text(encoding='utf-8'), flags=re.S)
+    asked = set(re.findall(r'<uses-permission[^>]*android:name="android\.permission\.(\w+)"', manifest))
+    # a new permission is a decision of its own: add it here in the same change that says why
+    assert asked == {'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PROJECTION', 'POST_NOTIFICATIONS'}
+    # "the recording stays on the phone": Android's backup would take it to the person's Google account
+    assert 'android:allowBackup="false"' in manifest
+
+
+def test_the_record_button_shows_only_where_it_works():
+    page = (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')
+    script = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
+    box = re.search(r'<div id="record-box" hidden>(.*?)</div>', page, flags=re.S)
+    assert box and 'id="record-test"' in box.group(1) and page.count('id="record-test"') == 1
+    assert re.search(r"if \(window\.gogglesBridge[^)]*\) \{\s*document\.getElementById\('record-box'\)\.hidden = false", script)

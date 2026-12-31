@@ -138,9 +138,11 @@
   </fieldset>
   <button class="btn primary big" type="button" disabled aria-describedby="start-note"><svg class="i lg"><use href="#i-play"/></svg><span data-i18n="stream.start">Start</span></button>
   <p class="startnote" id="start-note" data-i18n="stream.start_note">Prototype: does not stream yet</p>
+  <div id="record-box" hidden>
   <button class="btn" type="button" id="record-test" aria-describedby="record-note"><svg class="i"><use href="#i-record"/></svg><span data-i18n="stream.record_test">Record a 10-second test</span></button>
   <p class="startnote" id="record-note" data-i18n="stream.record_note">A test for the phone's encoder. The recording stays on the phone; nothing goes to the goggles.</p>
   <p class="startnote" id="record-status" role="status" aria-live="polite"></p>
+  </div>
   <div class="card goal">
     <h2 data-i18n="stream.goal_title">The goal</h2>
     <p data-i18n="stream.goal_text">Start a game on your phone: it will show in your goggles. That is what we are building; it does not work yet.</p>
