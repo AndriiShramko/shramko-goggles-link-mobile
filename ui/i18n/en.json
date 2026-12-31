@@ -60,7 +60,7 @@
  "connect.usb_found": "DJI goggles found",
  "connect.usb_not_found": "No goggles picked",
  "connect.usb_none": "No DJI device is on the USB bus.",
- "connect.usb_two": "Two DJI devices are on the USB bus. The app opens one only and opened none — unplug the others.",
+ "connect.usb_two": "Two DJI devices are on the USB bus. The app picks one only and picked none — unplug the others.",
  "connect.usb_unknown": "A DJI device is on the USB bus. The app cannot tell from its name whether it is goggles, or which ones.",
  "stream.title": "Stream to the goggles",
  "stream.source_label": "What to show",

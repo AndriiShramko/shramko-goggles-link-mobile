@@ -60,7 +60,7 @@
  "connect.usb_found": "Znaleziono gogle DJI",
  "connect.usb_not_found": "Nie wybrano gogli",
  "connect.usb_none": "Na magistrali USB nie ma urządzenia DJI.",
- "connect.usb_two": "Na magistrali USB są dwa urządzenia DJI. Aplikacja otwiera tylko jedno i nie otworzyła żadnego — odłącz pozostałe.",
+ "connect.usb_two": "Na magistrali USB są dwa urządzenia DJI. Aplikacja wybiera tylko jedno i nie wybrała żadnego — odłącz pozostałe.",
  "connect.usb_unknown": "Na magistrali USB jest urządzenie DJI. Po jego nazwie aplikacja nie może rozpoznać, czy to gogle i jakie.",
  "stream.title": "Przesyłanie do gogli",
  "stream.source_label": "Co pokazać",
