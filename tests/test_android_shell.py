@@ -110,7 +110,8 @@ def test_the_end_of_one_test_does_not_stop_the_next():
 
 def test_one_test_at_a_time():
     app = _app()
-    assert _body(app['CaptureService.kt'], 'start').startswith('if (running) return ')
+    start = _body(app['CaptureService.kt'], 'start')
+    assert start.startswith('if (running) return ') and start.endswith(' running = true'), start
     assert _body(app['CaptureService.kt'], 'report').startswith('if (status != "started") running = false ')
     assert '!CaptureService.running' in _body(app['MainActivity.kt'], 'requestRecord')
     assert 'startForegroundService' not in app['MainActivity.kt'], 'only CaptureService.start may start a test'
@@ -184,3 +185,25 @@ def test_a_phone_without_a_capture_dialog_is_told_so():
     script = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
     for status in re.findall(r'emitRecord\("(\w+)"\)', code) + ['deleted', 'not_deleted']:
         assert re.search(r"\b%s: 'stream\.|=== '%s'" % (status, status), script), status
+
+
+def test_a_running_test_is_not_deleted():
+    assert _body(_app()['MainActivity.kt'], 'deleteRecording').startswith('if (CaptureService.running) return ')
+
+
+def test_an_encoder_that_refused_is_given_back():
+    code = _app()['ScreenRecorder.kt']
+    # a phone has few encoders; one that is kept is missing for the second try and for every other app
+    assert re.search(r'try \{ encoder\.configure\(.*\) \} catch \(e: Exception\) \{ encoder\.release\(\) throw e \}',
+                     _body(code, 'configuredEncoder'))
+    assert code.count('.configure(') == 1
+
+
+def test_the_recording_ends_after_ten_seconds():
+    code = _app()['ScreenRecorder.kt']
+    assert re.search(r'const val TEST_DURATION_MS = 10_000L\b', code)
+    assert 'stopHandler.postDelayed({ stop() }, TEST_DURATION_MS)' in _body(code, 'start')
+    assert _body(code, 'stop').endswith('recording = false')
+    # both when the encoder is silent and when it keeps giving pictures
+    assert re.search(r'INFO_TRY_AGAIN_LATER\) \{ if \(!recording\) break', _body(code, 'drain'))
+    assert _body(code, 'drain').endswith('encoder.releaseOutputBuffer(index, false) if (!recording) break }')
