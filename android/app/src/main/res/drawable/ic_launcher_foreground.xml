@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon foreground layer, converted from brand/android-foreground.svg
+     (AGPL-3.0-or-later): the goggles-device mark — a dark rounded device with a
+     blue-to-purple gradient screen, a white play triangle, a speaker slot, a small
+     goggles icon with two glowing lenses and a signal arc, over a soft blue glow.
+     All coordinates are baked into the 432x432 viewport (the SVG's nested
+     translate/scale groups are applied), so no group transforms are needed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+
+    <!-- soft blue radial glow behind the mark -->
+    <path android:pathData="M114.75,216.04a101.2,101.2 0 1,0 202.4,0a101.2,101.2 0 1,0 -202.4,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="216"
+                android:centerY="216"
+                android:gradientRadius="101.2"
+                android:startColor="#4D4F9CFF"
+                android:endColor="#004F9CFF" />
+        </aapt:attr>
+    </path>
+
+    <!-- signal arc (the SVG dashes it; drawn as a solid round stroke here) -->
+    <path
+        android:pathData="M192.26,234.9C225.15,234.9 243.55,214.2 247.46,184.76"
+        android:strokeColor="#A48BFF"
+        android:strokeWidth="6.44"
+        android:strokeLineCap="round" />
+
+    <!-- device body -->
+    <path
+        android:pathData="M132.46,198.56L176.16,198.56A11.5,11.5 0 0 1 187.66,210.06L187.66,298.84A11.5,11.5 0 0 1 176.16,310.34L132.46,310.34A11.5,11.5 0 0 1 120.96,298.84L120.96,210.06A11.5,11.5 0 0 1 132.46,198.56Z"
+        android:fillColor="#1E242D"
+        android:strokeColor="#E6EAF0"
+        android:strokeWidth="5.52" />
+
+    <!-- screen (blue-to-purple gradient) -->
+    <path android:pathData="M132,209.6L176.62,209.6A4.14,4.14 0 0 1 180.76,213.74L180.76,297.46A4.14,4.14 0 0 1 176.62,301.6L132,301.6A4.14,4.14 0 0 1 127.86,297.46L127.86,213.74A4.14,4.14 0 0 1 132,209.6Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="127.86"
+                android:startY="209.6"
+                android:endX="180.76"
+                android:endY="301.6"
+                android:type="linear"
+                android:startColor="#FF4F9CFF"
+                android:endColor="#FF7B5CFF" />
+        </aapt:attr>
+    </path>
+
+    <!-- speaker slot -->
+    <path
+        android:pathData="M147.525,203.16L161.095,203.16A1.265,1.265 0 0 1 161.095,205.69L147.525,205.69A1.265,1.265 0 0 1 147.525,203.16Z"
+        android:fillColor="#E6EAF0"
+        android:fillAlpha="0.75" />
+
+    <!-- play triangle -->
+    <path
+        android:pathData="M147.18,241.8L147.18,269.4L169.26,255.6Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.3"
+        android:strokeLineJoin="round" />
+
+    <!-- goggles body -->
+    <path
+        android:pathData="M234.58,134.16L304.5,134.16A8.74,8.74 0 0 1 313.24,142.9L313.24,164.75A8.74,8.74 0 0 1 304.5,173.49L284.835,173.49L269.54,160.38L254.245,173.49L234.58,173.49A8.74,8.74 0 0 1 225.84,164.75L225.84,142.9A8.74,8.74 0 0 1 234.58,134.16Z"
+        android:fillColor="#1E242D"
+        android:strokeColor="#E6EAF0"
+        android:strokeWidth="4.807"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round" />
+
+    <!-- goggles top / bridge -->
+    <path
+        android:pathData="M243.32,134.16L249.875,121.05L289.205,121.05L295.76,134.16"
+        android:fillColor="#171B22" />
+
+    <!-- left lens -->
+    <path
+        android:pathData="M238.513,151.203a10.925,7.429 0 1,0 21.85,0a10.925,7.429 0 1,0 -21.85,0z"
+        android:fillColor="#6578FF" />
+
+    <!-- right lens -->
+    <path
+        android:pathData="M278.717,151.203a10.925,7.429 0 1,0 21.85,0a10.925,7.429 0 1,0 -21.85,0z"
+        android:fillColor="#6578FF" />
+
+</vector>

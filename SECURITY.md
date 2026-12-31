@@ -8,9 +8,13 @@ numbers, keys or personal data anywhere.
 
 ## What is in scope
 
-- Today: the prototype UI in `ui/` (a web page with no device access and no network requests) and the CI check.
-- Later: the Android and iPhone apps, and above all any code that talks to goggles over USB. A fault there can leave
-  goggles in a bad state; that is a security problem for us even without an attacker.
+- Today: the prototype UI in `ui/` (a web page with no device access and no network requests), the CI check, and the
+  first Android test app in `android/`, built from source; there is no download. The test app reads the phone's list of
+  USB devices, opens none of them, and records the phone's screen for ten seconds when the person asks for it. The
+  recording stays on the phone. It has no internet permission and sends nothing to the goggles. The iPhone app in
+  `ios/` only shows the prototype UI.
+- Later: above all any code that talks to goggles over USB. A fault there can leave goggles in a bad state; that is a
+  security problem for us even without an attacker.
 
 ## What the apps will be allowed to do on goggles
 

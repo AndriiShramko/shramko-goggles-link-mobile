@@ -50,6 +50,8 @@
     });
     document.title = t('app.name') + ' (' + t('status.prototype') + ')';
     summary();
+    renderUsbStatus();
+    renderRecordStatus();
     renderProjects();
   }
   function setLang(lang) {
@@ -106,6 +108,80 @@
     if (gog) { parts.push(t('connect.' + gog.value)); }
     document.getElementById('pick-summary').textContent = parts.join(' · ');
   }
+
+  /* connect: the USB goggles pick (issue #10). The Android shell answers a "detect"
+   * command through the JS bridge (window.gogglesBridge); the web prototype has no
+   * bridge, so usbDetect stays null and the "does not look for goggles" line stays.
+   * The model name arrives with its serial already masked by the native side. */
+  var usbDetect = null;
+  var USB_REASON_KEY = {NO_DJI_DEVICE: 'connect.usb_none', TWO_DJI_DEVICES: 'connect.usb_two',
+    UNKNOWN_NAME: 'connect.usb_unknown'};
+  function renderUsbStatus() {
+    var title = document.getElementById('usb-status-title');
+    var text = document.getElementById('usb-status-text');
+    if (!usbDetect || !title || !text) { return; }
+    if (usbDetect.status === 'picked') {
+      title.textContent = t('connect.usb_found');
+      text.textContent = usbDetect.model || '';
+    } else {
+      title.textContent = t('connect.usb_not_found');
+      text.textContent = t(USB_REASON_KEY[usbDetect.reason] || 'connect.usb_none');
+    }
+  }
+  /* asked again and again while the page is on screen: a cable that was pulled must not stay "found" */
+  var USB_ASK_MS = 3000;
+  function detectUsb() {
+    if (window.gogglesBridge && window.gogglesBridge.post) {
+      window.gogglesBridge.post(JSON.stringify({cmd: 'detect'}));
+    }
+  }
+
+  /* stream: the 10-second encoder test (issue #9). The Android shell answers a "record"
+   * command through the JS bridge: it asks for the screen-capture consent (fresh each
+   * time, as Android 14 requires), records in a foreground service and reports the result
+   * back here, including the rules a phone's encoder does not meet. "recording" asks where
+   * the file is and whether a test runs, "delete_recording" deletes it. The web prototype
+   * and the iPhone shell have no bridge, so the button stays hidden there. */
+  var recordEvent = null;
+  var RECORD_KEY = {deleted: 'stream.record_deleted', not_deleted: 'stream.record_not_deleted'};
+  function renderRecordStatus() {
+    var el = document.getElementById('record-status');
+    if (!el) { return; }
+    if (!recordEvent) { el.textContent = ''; return; }
+    if (recordEvent.status === 'started') {
+      el.textContent = t('stream.record_started');
+    } else if (recordEvent.status === 'finished') {
+      var text = t('stream.record_done');
+      if (recordEvent.unmet && recordEvent.unmet.length) {
+        text += ' ' + t('stream.record_rules') + ' ' + recordEvent.unmet.join(', ') + '.';
+      }
+      el.textContent = text;
+    } else if (recordEvent.status === 'denied') {
+      el.textContent = t('stream.record_denied');
+    } else {
+      el.textContent = t(RECORD_KEY[recordEvent.status] || 'stream.record_error');
+    }
+  }
+  function recordCommand(cmd) {
+    if (window.gogglesBridge && window.gogglesBridge.post) {
+      window.gogglesBridge.post(JSON.stringify({cmd: cmd}));
+    }
+  }
+  function renderRecording(data) {
+    document.getElementById('record-test').disabled = !!data.running;
+    document.getElementById('record-file').hidden = !data.path;
+    document.getElementById('record-path').textContent = data.path || '';
+    if (data.running && !recordEvent) { recordEvent = {status: 'started'}; renderRecordStatus(); }
+  }
+  window.onNativeEvent = function (arg) {
+    var event;
+    try { event = JSON.parse(arg); } catch (e) { return; }
+    if (event && event.event === 'detect' && JSON.stringify(event.data) !== JSON.stringify(usbDetect)) {
+      usbDetect = event.data; renderUsbStatus();
+    }
+    if (event && event.event === 'record') { recordEvent = event.data; renderRecordStatus(); recordCommand('recording'); }
+    if (event && event.event === 'recording') { renderRecording(event.data); }
+  };
 
   /* projects: cards from ecosystem.json (the same file every app of the family is meant to read) */
   function local(value) {
@@ -178,10 +254,11 @@
     if (a && /^(ISSUE|TODO):/.test(a.getAttribute('href'))) { ev.preventDefault(); toast(t('toast.token')); }
   });
 
-  /* ?audit=1: a layout self-check for 360-430 px phones (no network, nothing sent) */
+  /* ?audit=1: a layout and contrast self-check for 360-430 px phones (no network, nothing sent) */
   function audit() {
     var w = window.innerWidth, out = {width: w, height: document.documentElement.scrollHeight,
-      overflow: document.documentElement.scrollWidth - w, wide: [], clipped: [], small: [], noname: [], missing: []};
+      overflow: document.documentElement.scrollWidth - w, wide: [], clipped: [], small: [], noname: [],
+      missing: [], contrast: []};
     function name(e) { return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
       (e.getAttribute('data-i18n') ? '[' + e.getAttribute('data-i18n') + ']' : '') +
       (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''); }
@@ -205,7 +282,55 @@
       var k = e.getAttribute('data-i18n');
       if (settings.lang !== 'en' && !strings[k]) { out.missing.push(k); }
     });
+    // contrast: every shown piece of text against the background actually painted behind it
+    // (the element's own and its ancestors' colours and gradients, composited), WCAG AA 4.5 or more
+    function rgbOf(s) {
+      var m = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?|[\d.]+))?\s*\)/.exec(s || '');
+      if (!m) { return null; }
+      var a = 1;
+      if (m[4] !== undefined) { a = m[4].slice(-1) === '%' ? parseFloat(m[4]) / 100 : parseFloat(m[4]); }
+      return [+m[1], +m[2], +m[3], a];
+    }
+    function blend(c, below) {
+      return below === null ? [c[0], c[1], c[2]]
+        : below.map(function (v, k) { return c[3] * c[k] + (1 - c[3]) * v; });
+    }
+    function paintedBehind(e) {
+      if (!e || e.nodeType !== 1) { return null; }
+      var cs = getComputedStyle(e);
+      var res = paintedBehind(e.parentElement);
+      var bc = rgbOf(cs.backgroundColor);
+      if (bc && bc[3] > 0) { res = blend(bc, res); }
+      if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+        (cs.backgroundImage.match(/rgba?\([^)]+\)/g) || []).forEach(function (s) {
+          var c = rgbOf(s);
+          if (c && c[3] > 0) { res = blend(c, res); }
+        });
+      }
+      return res;
+    }
+    function luminance(c) {
+      function ch(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
+    }
+    function hasOwnText(e) {
+      for (var i = 0; i < e.childNodes.length; i++) {
+        var n = e.childNodes[i];
+        if (n.nodeType === 3 && n.textContent.trim()) { return true; }
+      }
+      return false;
+    }
+    document.querySelectorAll('body *').forEach(function (e) {
+      if (!shown(e) || e.closest('.sprite') || !hasOwnText(e)) { return; }
+      var fg = rgbOf(getComputedStyle(e).color);
+      var bg = paintedBehind(e);
+      if (!fg || !bg) { return; }
+      var l1 = luminance(fg), l2 = luminance(bg);
+      var ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      if (ratio < 4.5) { out.contrast.push(name(e) + ' ' + ratio.toFixed(2)); }
+    });
     out.wide = out.wide.slice(0, 8); out.clipped = out.clipped.slice(0, 8);
+    out.contrast = out.contrast.slice(0, 8);
     var m = document.createElement('meta');
     m.name = 'ggl-audit'; m.content = JSON.stringify(out);
     document.head.appendChild(m);
@@ -222,6 +347,13 @@
     route();
     document.getElementById('lang-pick').addEventListener('change', function (ev) { setLang(ev.target.value); });
     document.getElementById('theme-pick').addEventListener('change', function (ev) { setTheme(ev.target.value); });
+    document.getElementById('record-test').addEventListener('click', function () { recordCommand('record'); });
+    document.getElementById('record-delete').addEventListener('click', function () { recordCommand('delete_recording'); });
+    if (window.gogglesBridge && window.gogglesBridge.post) {
+      document.getElementById('record-box').hidden = false;
+      recordCommand('recording');
+      setInterval(function () { if (!document.hidden) { detectUsb(); } }, USB_ASK_MS);
+    }
     window.addEventListener('hashchange', onHash);
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });
@@ -231,6 +363,7 @@
     getJSON('i18n/en.json').then(function (s) { english = s; }, function () { english = {}; })
       .then(function () { return eco; })
       .then(function () { return setLang(lang); })
+      .then(function () { detectUsb(); })
       .then(function () { if (params.has('audit')) { audit(); } });
   }
   start();

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Framework Material theme (no appcompat dependency): a dark, edge-to-edge
+         window that matches the ui/ prototype, with no action bar so the WebView
+         fills the screen. -->
+    <style name="Theme.ShramkoGogglesLink" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0E14</item>
+        <item name="android:statusBarColor">#0B0E14</item>
+        <item name="android:navigationBarColor">#0B0E14</item>
+    </style>
+</resources>

@@ -1,7 +1,18 @@
 name: check
 
-# Small on purpose: every pull request gets a green check when the JSON files parse and every language file of the
-# UI has the same keys as ui/i18n/en.json. No secrets, no build, read-only.
+# What every pull request has to pass. Three jobs:
+#   check    the JSON files and the texts of the shared ui/, and the Python tests of tools/ and tests/
+#   android  the debug app of android/ is built and its Kotlin unit tests run; the same for android/eyepiece
+#   iphone   ios/ is generated and built for the simulator, unsigned, and the shared ui/ is inside the app
+#
+# Rules of this file, because it runs code of people we do not know:
+# - `pull_request` only, never `pull_request_target`: a fork's code gets a read-only token and no secrets. There are
+#   no secrets in here at all, and the token is not left in the checkout (persist-credentials: false).
+# - No cache and no artifact: nothing one run writes is read by another run or published.
+# - Nothing a stranger writes (title, branch name, text) is put into a shell line.
+# - Actions are pinned by the SHA of their commit, the tag beside it (the same as in shramko-goggles-link). What is
+#   downloaded as a program (Gradle, XcodeGen) has a fixed version and is not unpacked before its SHA-256 matches.
+#   Libraries come from Google, Maven Central, the Gradle plugin portal and PyPI by fixed version, without a checksum.
 on:
   pull_request:
   push:
@@ -10,16 +21,128 @@ on:
 permissions:
   contents: read
 
+# a newer push to the same pull request ends the older run; every push to main keeps its own
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
       - name: JSON files, UI strings, ecosystem.json, wording
         run: python tools/check_ui.py
       - name: The check catches planted faults
         run: python tools/check_ui.py --selftest
+      # Without ffmpeg the H.264 tests skip and still look green, so this step has to succeed. Each try is bounded; a
+      # slow mirror of the runner is swapped for archive.ubuntu.com once (as in shramko-goggles-link).
+      - name: ffmpeg (distro package)
+        timeout-minutes: 12
+        run: |
+          get_ffmpeg() {
+            timeout 120 sudo apt-get update -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=30 &&
+            timeout 200 sudo apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 ffmpeg
+          }
+          if ! get_ffmpeg; then
+            sudo sed -i 's#http://azure.archive.ubuntu.com/ubuntu#http://archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/*.sources || true
+            get_ffmpeg
+          fi
+          command -v ffmpeg
+          command -v ffprobe
+      - name: Python tests
+        run: |
+          python -m pip install --disable-pip-version-check pytest==8.3.5
+          python -m pytest -q -rs tests
+
+  android:
+    # Relied on from the ubuntu-24.04 image: JDK 17 (JAVA_HOME_17_X64), and in ANDROID_HOME the platform android-34 and
+    # the build-tools 34.0.0, which are what compileSdk 34 and the Android Gradle Plugin 8.5.2 ask for. The image's own
+    # Gradle is 9.x, which that plugin does not run on, so Gradle 8.7 is fetched here. By checksum and not by wrapper: a
+    # wrapper needs a .jar in the repository, which issue #7 forbids, and one more file that every review has to
+    # compare. And not by a setup action: that is one more action to trust, for the same download.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GRADLE_VERSION: '8.7'
+      # https://services.gradle.org/distributions/gradle-8.7-bin.zip.sha256
+      GRADLE_SHA256: 544c35d6bd849ae8a5ed0bcea39ba677dc40f49df7d1835561582da2009b961d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gradle, unpacked only when its checksum matches
+        run: |
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 -o "$RUNNER_TEMP/gradle.zip" \
+            "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip"
+          echo "$GRADLE_SHA256  $RUNNER_TEMP/gradle.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-$GRADLE_VERSION/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: The app, unit tests and debug build
+        run: |
+          gradle --version
+          gradle -p android --no-daemon --console=plain :app:testDebugUnitTest :app:assembleDebug
+      - name: The Eyepiece sender, unit tests
+        run: gradle -p android/eyepiece --no-daemon --console=plain test
+      - name: The tests really ran
+        run: |
+          grep -ho '<testsuite [^>]*errors="[0-9]*"' \
+            android/app/build/test-results/testDebugUnitTest/*.xml android/eyepiece/build/test-results/test/*.xml
+      # The manifest that counts is the merged one: a library can add a permission of its own.
+      - name: The app holds the shared ui/ and cannot use the network
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          mkdir "$RUNNER_TEMP/apk"
+          unzip -q "$apk" 'assets/*' -d "$RUNNER_TEMP/apk"
+          diff -r -x dexopt ui "$RUNNER_TEMP/apk/assets"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump permissions "$apk" > "$RUNNER_TEMP/permissions.txt"
+          cat "$RUNNER_TEMP/permissions.txt"
+          if grep -q 'android.permission.INTERNET' "$RUNNER_TEMP/permissions.txt"; then
+            echo 'the app asks for INTERNET: "nothing leaves the phone" would no longer be true'
+            exit 1
+          fi
+
+  iphone:
+    # Relied on from the macos-15 image: Xcode 16.4 with its iOS simulator SDK. XcodeGen is not on the image.
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      XCODEGEN_VERSION: '2.49.1'
+      # the digest GitHub shows for xcodegen.zip of that release
+      XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: XcodeGen, unpacked only when its checksum matches
+        run: |
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      # XcodeGen only warns about a key it does not know and goes on: that is how ui/ was once left out of the app.
+      - name: The Xcode project from ios/project.yml, no key ignored
+        working-directory: ios
+        run: |
+          xcodegen generate 2>&1 | tee "$RUNNER_TEMP/xcodegen.log"
+          if grep -i 'unknown key' "$RUNNER_TEMP/xcodegen.log"; then exit 1; fi
+      - name: Build for the simulator, unsigned
+        run: |
+          xcodebuild -version
+          xcodebuild -quiet -project ios/ShramkoGogglesLinkiPhone.xcodeproj -scheme ShramkoGogglesLinkiPhone \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build
+      - name: The shared ui/ is inside the app, whole
+        run: diff -r ui "$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/ShramkoGogglesLinkiPhone.app/ui"
