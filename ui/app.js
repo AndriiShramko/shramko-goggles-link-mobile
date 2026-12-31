@@ -143,7 +143,8 @@
    * the file is and whether a test runs, "delete_recording" deletes it. The web prototype
    * and the iPhone shell have no bridge, so the button stays hidden there. */
   var recordEvent = null;
-  var RECORD_KEY = {deleted: 'stream.record_deleted', not_deleted: 'stream.record_not_deleted'};
+  var RECORD_KEY = {deleted: 'stream.record_deleted', not_deleted: 'stream.record_not_deleted',
+    unsupported: 'stream.record_unsupported'};
   function renderRecordStatus() {
     var el = document.getElementById('record-status');
     if (!el) { return; }

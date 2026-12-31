@@ -173,3 +173,14 @@ def test_a_failed_test_leaves_the_old_recording():
     assert -1 not in steps and steps == sorted(steps), end
     # a test cut short with the app is not left lying on the phone, where nobody would see it
     assert 'CaptureService.dropUnfinished(this)' in _body(_app()['MainActivity.kt'], 'onCreate')
+
+
+def test_a_phone_without_a_capture_dialog_is_told_so():
+    code = _app()['MainActivity.kt']
+    assert re.search(r'try \{ startActivityForResult\(.*\) \} catch \(e: ActivityNotFoundException\) \{ asking = false '
+                     r'emitRecord\("unsupported"\) \}', _body(code, 'askForConsent'))
+    assert code.count('startActivityForResult(') == 1
+    # the page has a sentence for every answer the app gives
+    script = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
+    for status in re.findall(r'emitRecord\("(\w+)"\)', code) + ['deleted', 'not_deleted']:
+        assert re.search(r"\b%s: 'stream\.|=== '%s'" % (status, status), script), status

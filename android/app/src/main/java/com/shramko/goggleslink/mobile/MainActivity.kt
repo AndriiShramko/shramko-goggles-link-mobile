@@ -4,6 +4,7 @@ package com.shramko.goggleslink.mobile
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -164,11 +165,16 @@ class MainActivity : Activity() {
     /**
      * Android 14 needs a fresh consent each session, so the system dialog is shown every
      * time the page asks and is never cached; the recording then runs in the foreground
-     * ([CaptureService]).
+     * ([CaptureService]). Some devices have no such dialog; the page says so.
      */
     private fun askForConsent() {
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_RECORD)
+        try {
+            startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_RECORD)
+        } catch (e: ActivityNotFoundException) {
+            asking = false
+            emitRecord("unsupported")
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -179,7 +185,7 @@ class MainActivity : Activity() {
             CaptureService.start(this, resultCode, data)
         } else {
             // The consent was denied: the page shows a plain line and asks again next time.
-            emitEvent(JSONObject().put("event", "record").put("data", JSONObject().put("status", "denied")).toString())
+            emitRecord("denied")
         }
     }
 
@@ -195,9 +201,12 @@ class MainActivity : Activity() {
     /** The person pressed "Delete the recording". A test that is recording is left alone. */
     private fun deleteRecording() {
         if (CaptureService.running) return
-        val status = if (CaptureService.recordingFile(this).delete()) "deleted" else "not_deleted"
-        emitEvent(JSONObject().put("event", "record").put("data", JSONObject().put("status", status)).toString())
+        emitRecord(if (CaptureService.recordingFile(this).delete()) "deleted" else "not_deleted")
     }
+
+    /** Tell the page what became of a test or of its file. */
+    private fun emitRecord(status: String) =
+        emitEvent(JSONObject().put("event", "record").put("data", JSONObject().put("status", status)).toString())
 
     /** Hand one event to the page through the JS bridge (docs/plan.md). */
     private fun emitEvent(event: String) {
