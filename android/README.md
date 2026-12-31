@@ -84,5 +84,6 @@ with the "Prototype: does not stream yet" banner.
 
 The job `android` of [`.github/workflows/check.yml`](../.github/workflows/check.yml)
 builds the debug APK for every pull request with Gradle 8.7 (its checksum compared),
-runs the unit tests of the app and of `android/eyepiece`, and checks that the APK
+runs the unit tests of the app, of `android/eyepiece` and of the four USB libraries
+(`android/duml`, `guard`, `transport`, `g3usb`, which the app does not use yet), and checks that the APK
 holds the shared `ui/` and does not ask for `INTERNET`. The APK is not published.
