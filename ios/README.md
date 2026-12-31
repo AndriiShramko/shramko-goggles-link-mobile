@@ -40,11 +40,10 @@ Or open the generated `ShramkoGogglesLinkiPhone.xcodeproj` in Xcode and press
 Run on a simulator. The build is unsigned (`CODE_SIGNING_ALLOWED=NO`); no
 certificates or secrets are involved.
 
-The `.github/workflows/ios.yml` that would build this on `macos-latest` is
-**deferred** in the first PR: the contributor token has no `workflow` scope, so
-a workflow file goes in a separate PR (the repo's pull-request template asks
-for `.github/` changes to be separate anyway). Its intended content is in that
-PR's description.
+The job `iphone` of [`.github/workflows/check.yml`](../.github/workflows/check.yml)
+does the same on a Mac runner for every pull request, with a pinned XcodeGen, and
+checks that the whole `ui/` folder is inside the built app. Nobody has opened the
+app on an iPhone yet.
 
 ## What it does and does not do
 

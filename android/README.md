@@ -75,11 +75,9 @@ Then open **Shramko Goggles Link for Android** from the launcher. You should see
 the six screens of the prototype (Connect, Stream, Projects, Build, Help, About)
 with the "Prototype: does not stream yet" banner.
 
-## The CI workflow (deferred)
+## What GitHub checks
 
-Issue #7 also asks for `.github/workflows/android.yml` that builds the debug APK
-in CI. That file is **not** in this PR on purpose: this repository's pull-request
-rule keeps `.github/` changes in a separate PR, and pushing a workflow file needs
-the GitHub `workflow` token scope, which the contributor token does not have yet
-(one `gh auth refresh -s workflow`). The workflow follows as its own PR; the
-shell above is what it would build.
+The job `android` of [`.github/workflows/check.yml`](../.github/workflows/check.yml)
+builds the debug APK for every pull request with Gradle 8.7 (its checksum compared),
+runs the unit tests of the app and of `android/eyepiece`, and checks that the APK
+holds the shared `ui/` and does not ask for `INTERNET`. The APK is not published.
