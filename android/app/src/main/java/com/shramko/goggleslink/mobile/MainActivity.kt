@@ -3,12 +3,9 @@
 package com.shramko.goggleslink.mobile
 
 import android.app.Activity
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.media.projection.MediaProjectionManager
-import android.os.Build
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -44,13 +41,8 @@ class MainActivity : Activity() {
     private lateinit var assetLoader: WebViewAssetLoader
     private lateinit var usbFinder: UsbGogglesFinder
 
-    // The test recording of issue #9 reports its progress through this receiver, which
-    // forwards each event to the page through the JS bridge.
-    private val recordReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            intent?.getStringExtra(CaptureService.EXTRA_EVENT)?.let { emitEvent(it) }
-        }
-    }
+    // The test recording of issue #9 reports its progress here; each event goes on to the page.
+    private val recordListener: (String) -> Unit = { emitEvent(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,13 +61,7 @@ class MainActivity : Activity() {
 
         webView.addJavascriptInterface(GogglesBridge(), "gogglesBridge")
 
-        // The recording service reports through this receiver; on Android 13+ a receiver
-        // for an app-internal broadcast is marked not exported (issue #9).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(recordReceiver, IntentFilter(CaptureService.ACTION_RECORD_EVENT), Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(recordReceiver, IntentFilter(CaptureService.ACTION_RECORD_EVENT))
-        }
+        CaptureService.listener = recordListener
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
@@ -177,11 +163,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        try {
-            unregisterReceiver(recordReceiver)
-        } catch (e: IllegalArgumentException) {
-            // The receiver was never registered; nothing to undo.
-        }
+        // A newer copy of this screen may be listening already; its place is not ours to clear.
+        if (CaptureService.listener === recordListener) CaptureService.listener = null
         webView.destroy()
         super.onDestroy()
     }

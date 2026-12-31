@@ -23,8 +23,8 @@ import org.json.JSONObject
  * the activity asks for the consent every time the person presses "Record a 10-second
  * test" (it is never cached), then starts this service with the consent's result. The
  * service records for ten seconds through [ScreenRecorder] and reports its progress and
- * the rules a phone's encoder does not meet back to the activity through a local
- * broadcast, which forwards them to the page through the JS bridge.
+ * the rules a phone's encoder does not meet to [listener], the open activity, which
+ * forwards them to the page through the JS bridge.
  *
  * The recording stays on the phone: no USB, no goggles, no network (issue #9).
  */
@@ -60,23 +60,23 @@ class CaptureService : Service() {
         val projection = data?.let { manager.getMediaProjection(resultCode, it) }
         if (projection == null) {
             // The consent was denied or expired: a fresh one is asked for next time.
-            broadcast("denied", null, null)
+            report("denied", null, null)
             stopSelf(startId)
             return START_NOT_STICKY
         }
 
-        broadcast("started", null, null)
+        report("started", null, null)
         // stopSelf(startId), not stopSelf(): when a second test is started, Android ends the
         // first one's projection, and the end of the first must not stop the second.
         recorder = ScreenRecorder(
             context = applicationContext,
             projection = projection,
             onFinished = { file, unmet ->
-                broadcast("finished", file.name, unmet)
+                report("finished", file.name, unmet)
                 stopSelf(startId)
             },
             onError = { message ->
-                broadcast("error", message, null)
+                report("error", message, null)
                 stopSelf(startId)
             },
         )
@@ -93,12 +93,12 @@ class CaptureService : Service() {
     }
 
     /** Tell the activity (and through it the page) what the recording did, as one event. */
-    private fun broadcast(status: String, detail: String?, unmet: List<Int>?) {
+    private fun report(status: String, detail: String?, unmet: List<Int>?) {
         val data = JSONObject().put("status", status)
         if (detail != null) data.put("detail", detail)
         if (unmet != null) data.put("unmet", org.json.JSONArray(unmet))
         val event = JSONObject().put("event", "record").put("data", data)
-        sendBroadcast(Intent(ACTION_RECORD_EVENT).setPackage(packageName).putExtra(EXTRA_EVENT, event.toString()))
+        listener?.invoke(event.toString())
     }
 
     private fun buildNotification(): Notification {
@@ -117,10 +117,14 @@ class CaptureService : Service() {
     }
 
     companion object {
-        const val ACTION_RECORD_EVENT = "com.shramko.goggleslink.mobile.capture.RECORD_EVENT"
+        /**
+         * Who hears what a recording does: the open activity, which runs in this process. A
+         * plain callback and not a broadcast, which other apps can send too before Android 13.
+         */
+        @Volatile var listener: ((String) -> Unit)? = null
+
         const val EXTRA_RESULT_CODE = "resultCode"
         const val EXTRA_RESULT_DATA = "resultData"
-        const val EXTRA_EVENT = "event"
         private const val CHANNEL_ID = "ggl-capture"
         private const val NOTIFICATION_ID = 1002
     }
