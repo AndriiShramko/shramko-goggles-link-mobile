@@ -152,3 +152,13 @@ def test_the_person_can_find_and_delete_the_recording():
 def test_the_encoder_is_not_asked_for_low_latency():
     # Android's older encoder layer refuses the key for every encoder: no test could be recorded on such a phone
     assert 'LOW_LATENCY' not in _app()['ScreenRecorder.kt']
+
+
+def test_there_is_one_copy_of_the_screen_and_it_hears_the_test():
+    manifest = (MAIN / 'AndroidManifest.xml').read_text(encoding='utf-8')
+    screen = re.search(r'<activity\b[^>]*android:name="\.MainActivity"[^>]*>', manifest).group(0)
+    assert 'android:launchMode="singleTask"' in screen
+    # a screen that Android makes anew listens at once, and its page asks whether a test runs
+    assert 'CaptureService.listener = recordListener' in _body(_app()['MainActivity.kt'], 'onCreate')
+    script = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
+    assert "recordCommand('recording');" in script[script.index('function start()'):]

@@ -210,7 +210,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        // A newer copy of this screen may be listening already; its place is not ours to clear.
+        // Android may have made the next copy of this screen already (a changed font size, a
+        // split screen): its place is not ours to clear. Its page asks for the state when it opens.
         if (CaptureService.listener === recordListener) CaptureService.listener = null
         webView.destroy()
         super.onDestroy()
