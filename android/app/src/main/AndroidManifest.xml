@@ -9,6 +9,13 @@
     <!-- The phone is the USB host of the goggles on the cable route (issue #10). -->
     <uses-feature android:name="android.hardware.usb.host" />
 
+    <!-- The 10-second test recording (issue #9) runs in a foreground service of type
+         mediaProjection, as Android 14 requires; POST_NOTIFICATIONS is for its ongoing
+         notification. The recording stays on the phone, so still no INTERNET permission. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -34,6 +41,13 @@
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/device_filter" />
         </activity>
+
+        <!-- The test recording of issue #9 runs here, in the foreground, as Android 14
+             requires for a MediaProjection; it is never exported and never touches USB. -->
+        <service
+            android:name=".capture.CaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
     </application>
 
 </manifest>

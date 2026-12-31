@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Shramko Goggles Link for Android</string>
+    <string name="capture_channel">Test recording</string>
+    <string name="capture_notification_title">Recording a 10-second test</string>
+    <string name="capture_notification_text">The recording stays on this phone; nothing is sent to the goggles.</string>
 </resources>
