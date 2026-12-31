@@ -8,10 +8,10 @@
  * project's orchestrator/duml.py computes (duml.py was itself ported from grom-labs/toolya, AGPL-3.0).
  * The phone route (#12) wraps its packets per goggles-bridge docs/research/MOBILE_PROTOCOL.md: the control
  * packets stay DUML V1 (the layout this file was ported for), but the video packets are DUML V2 with the
- * same 32-byte video metadata and 65 404-byte chunks. parsePackets and packetSpans below read both layouts
- * and check the same parsed fields (command set, command ID, receiver, length, checksums) at the offsets
- * MOBILE_PROTOCOL.md documents; the LogicLink wrapper the phone route adds is transport framing the USB
- * layer strips before the guard sees the inner packet (docs/design/integra-aoa.md).
+ * same 32-byte video metadata and 65 404-byte chunks. parsePackets reads V1 as the original does and, of V2,
+ * only that one video header: a control packet in V2 framing, or video to another address, is not a packet
+ * of ours. The LogicLink wrapper is put around a packet after the guard has seen it
+ * (docs/design/integra-aoa.md).
  *
  * Pure Kotlin/JVM: no android.* imports, no UsbManager, no sockets (docs/tasks/aoa-guard.md).
  */
@@ -36,12 +36,23 @@ const val V2_HEADER = 27
 const val V2_CRC8 = 23
 const val V2_CHUNK = 65_404
 
-// --- Addresses and flags (bridge_goggles2.py HOST_ADDR, GOGGLES_0, GOGGLES_1, FLAGS_CONTROL,
-// --- FLAGS_VIDEO). The guard does NOT pin the sender byte: MOBILE_PROTOCOL.md documents the phone
-// --- route's sender as type 2 / ID 0 while the PC route's is type 10 / ID 1 (HOST_ADDR = 0x2A), so
-// --- pinning either would reject the other route. The guard checks the parsed fields the task lists
-// --- (command set, command ID, receiver, length, checksum), not the PC template's raw bytes.
+/** The first 27 bytes of the phone's V2 video packet; [ANY]: length, sequence and CRC-8, checked on their own. */
+private const val ANY = -1
+private val V2_VIDEO_HEADER = intArrayOf(
+    0x55, 0x18, 0x08, ANY, ANY,
+    0x60, 0x00, // ACK 3
+    ANY, ANY, ANY, ANY, // sequence
+    0x00, 0x00, 0x02, 0x00, 0x01, 0x01, // sender: type 2, ID 0, index 0101
+    0x00, 0x01, 0x1C, 0x00, 0x00, 0x09, // receiver: type 28, ID 1, index 0900
+    ANY,
+    0x0B, 0x53, 0x00, // command 0b/53
+)
+
+// --- Addresses and flags (bridge_goggles2.py HOST_ADDR, GOGGLES_0, GOGGLES_1, FLAGS_CONTROL, FLAGS_VIDEO).
+// --- The original pins its one sender, 0x2A. The phone has an address of its own in MOBILE_PROTOCOL.md,
+// --- type 2 / ID 0, so each Route pins its sender (Guard.kt).
 const val HOST_ADDR = 0x2A // 10 or (1 shl 5): the PC, type 10 / ID 1
+const val APP_ADDR = 0x02 // the phone, type 2 / ID 0
 const val GOGGLES_0 = 0x1C // 28: the goggles, type 28 / ID 0
 const val GOGGLES_1 = 0x3C // 28 or (1 shl 5): the goggles, type 28 / ID 1
 const val FLAGS_CONTROL = 0x40
@@ -54,7 +65,8 @@ const val MAX_VBV_BITS = MAX_FRAME_BYTES * 8
 /**
  * One parsed DUML V1 packet: the fields the guard checks, read at the offsets MOBILE_PROTOCOL.md
  * documents (sender at 4, receiver at 5, sequence at 6..7, flags at 8, command set at 9, command ID at
- * 10, payload from 11 to the last two CRC-16 bytes).
+ * 10, payload from 11 to the last two CRC-16 bytes). [v2]: the phone's video packet in V2 framing; its header
+ * was compared byte by byte, so it carries the values that header stands for.
  */
 class Packet(
     val sender: Int,
@@ -63,6 +75,7 @@ class Packet(
     val flags: Int,
     val cmd: Pair<Int, Int>,
     val payload: ByteArray,
+    val v2: Boolean = false,
 )
 
 /** Reflected CRC-8 (poly 0x8C, init 0x77), bit-for-bit equal to the main project's duml.crc8. */
@@ -92,7 +105,7 @@ fun crc16(data: ByteArray): Int {
  * Every DUML packet of one USB write, in order. Checks the 0x55 start, the length, the version (V1 control
  * or V2 video), the header CRC-8 and the packet CRC-16; anything else raises [ForbiddenPacket], so bytes
  * that are not whole, valid packets never go out either (bridge_goggles2.py parse_packets, extended for the
- * phone route's V2 video layout per MOBILE_PROTOCOL.md).
+ * phone's V2 video packet per MOBILE_PROTOCOL.md). Which of the two a route may send is [templateOf]'s part.
  */
 fun parsePackets(data: ByteArray): List<Packet> {
     var k = 0
@@ -103,23 +116,18 @@ fun parsePackets(data: ByteArray): List<Packet> {
         }
         if (isV2At(data, k)) {
             val size = le16(data, k + 3)
-            if (size < V2_HEADER || k + size > data.size) {
+            if (size < V2_HEADER + 2 || k + size > data.size) {
                 throw ForbiddenPacket("bad DUML V2 length at byte $k of the write")
             }
             if (crc8(data.copyOfRange(k, k + V2_CRC8)) != (data[k + V2_CRC8].toInt() and 0xFF) ||
                 crc16(data.copyOfRange(k, k + size - 2)) != le16(data, k + size - 2)) {
                 throw ForbiddenPacket("bad DUML V2 checksum at byte $k of the write")
             }
-            out.add(
-                Packet(
-                    v2Addr(le32(data, k + 11)),
-                    v2Addr(le32(data, k + 17)),
-                    le32(data, k + 7),
-                    le16(data, k + 5),
-                    (data[k + 24].toInt() and 0xFF) to le16(data, k + 25),
-                    data.copyOfRange(k + V2_HEADER, k + size - 2),
-                ),
-            )
+            if (V2_VIDEO_HEADER.indices.any { V2_VIDEO_HEADER[it] != ANY && V2_VIDEO_HEADER[it] != (data[k + it].toInt() and 0xFF) }) {
+                throw ForbiddenPacket("the DUML V2 packet at byte $k of the write is not the phone's video packet")
+            }
+            val payload = data.copyOfRange(k + V2_HEADER, k + size - 2)
+            out.add(Packet(APP_ADDR, GOGGLES_1, le32(data, k + 7), FLAGS_VIDEO, VIDEO_CMD, payload, v2 = true))
             k += size
         } else {
             val word = (data[k + 1].toInt() and 0xFF) or ((data[k + 2].toInt() and 0xFF) shl 8)
@@ -138,30 +146,51 @@ fun parsePackets(data: ByteArray): List<Packet> {
             if (crc8(data.copyOfRange(k, k + 3)) != headerCrc || crc16(data.copyOfRange(k, k + size - 2)) != packetCrc) {
                 throw ForbiddenPacket("bad DUML V1 checksum at byte $k of the write")
             }
-            val seq = (data[k + 6].toInt() and 0xFF) or ((data[k + 7].toInt() and 0xFF) shl 8)
-            out.add(
-                Packet(
-                    data[k + 4].toInt() and 0xFF,
-                    data[k + 5].toInt() and 0xFF,
-                    seq,
-                    data[k + 8].toInt() and 0xFF,
-                    (data[k + 9].toInt() and 0xFF) to (data[k + 10].toInt() and 0xFF),
-                    data.copyOfRange(k + 11, k + size - 2),
-                ),
-            )
+            out.add(v1Packet(data, k, size))
             k += size
         }
     }
     return out
 }
 
+private fun v1Packet(data: ByteArray, k: Int, size: Int): Packet =
+    Packet(
+        data[k + 4].toInt() and 0xFF,
+        data[k + 5].toInt() and 0xFF,
+        le16(data, k + 6),
+        data[k + 8].toInt() and 0xFF,
+        (data[k + 9].toInt() and 0xFF) to (data[k + 10].toInt() and 0xFF),
+        data.copyOfRange(k + 11, k + size - 2),
+    )
+
+/**
+ * Every whole V1 packet with valid checksums in bytes read from the goggles, and the byte after the last of them;
+ * everything else is skipped (bridge_goggles2.py incoming_packets). A LogicLink prefix is skipped the same way.
+ */
+fun incomingPackets(data: ByteArray): Pair<List<Packet>, Int> {
+    val out = ArrayList<Packet>()
+    var k = 0
+    var end = 0
+    while (k <= data.size - V1_HEADER) {
+        val word = le16(data, k + 1)
+        val size = word and 0x3FF
+        val whole = data[k] == 0x55.toByte() && word shr 10 == 1 && size >= V1_HEADER && k + size <= data.size &&
+            crc8(data.copyOfRange(k, k + 3)) == (data[k + 3].toInt() and 0xFF) &&
+            crc16(data.copyOfRange(k, k + size - 2)) == le16(data, k + size - 2)
+        if (!whole) {
+            k++
+            continue
+        }
+        out.add(v1Packet(data, k, size))
+        k += size
+        end = k
+    }
+    return out to end
+}
+
 /** True when a DUML V2 packet (55 18 08) starts at [k] (MOBILE_PROTOCOL.md "DUML V2"). */
 private fun isV2At(data: ByteArray, k: Int): Boolean =
     data.size - k >= V2_HEADER && (data[k + 1].toInt() and 0xFF) == 0x18 && (data[k + 2].toInt() and 0xFF) == 0x08
-
-/** V2 packs sender/receiver as (type << 16) | (id << 8); the guard checks the V1-style single byte (type in
- *  bits 0..4, ID in bits 5..7), so both are normalised here to the byte the templates compare against. */
-private fun v2Addr(v: Int): Int = ((v ushr 16) and 0x1F) or (((v ushr 8) and 0x7) shl 5)
 
 private fun le16(data: ByteArray, off: Int): Int = (data[off].toInt() and 0xFF) or ((data[off + 1].toInt() and 0xFF) shl 8)
 

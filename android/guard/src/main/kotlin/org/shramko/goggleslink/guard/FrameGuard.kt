@@ -6,7 +6,8 @@
  * (Shramko Goggles Link, AGPL-3.0-or-later): GuardedTransport's frame-size rules and its MAX_FRAME_BYTES
  * cap, drop-whole, keyframe resync and the three stop rules. A frame of about 65 KB or more can leave the
  * goggles' screen black until they are power-cycled, so the cap is 56 000 bytes and is never raised. The
- * clock is injected so the JVM tests do not sleep. Written from the protocol description, not copied code.
+ * clock is injected so the JVM tests do not sleep. As in the original, one write() asks the packet guard first
+ * and measures then: there is no way to the wire with only one of the two.
  *
  * Pure Kotlin/JVM: no android.* imports, no UsbManager, no sockets (docs/tasks/aoa-guard.md).
  */
@@ -19,10 +20,12 @@ package org.shramko.goggleslink.guard
  * GuardedTransport): three drops within [DROP_WINDOW_S], no keyframe within [RESYNC_LIMIT_S] of a drop, or
  * a frame that grows past the cap after part of it was written.
  *
+ * @param guard the packet guard of this connection; [write] asks it before anything else.
  * @param clock monotonic seconds; injected so the tests do not sleep.
  * @param onEvent receives "frame_dropped" and "frame_guard" events with the frame's wire and encoded sizes.
  */
 class FrameGuard(
+    private val guard: Guard,
     private val clock: () -> Double = { System.nanoTime() / 1_000_000_000.0 },
     private val onEvent: (String, Map<String, Int>) -> Unit = { _, _ -> },
 ) {
@@ -46,14 +49,17 @@ class FrameGuard(
     val isStopped: Boolean get() = stopped != null
 
     /**
-     * One USB write. Control packets pass through untouched; a video frame is measured across writes, and a
+     * One USB write: first the packet guard, which raises [ForbiddenPacket] or the refusal this connection ended
+     * with. Control packets then pass through untouched; a video frame is measured across writes, and a
      * frame over the cap of which nothing went out is dropped whole (the frames after it are dropped until one
      * starts with a keyframe). Returns the bytes that may go out. Raises [FrameTooLarge] once the stream stops.
      */
-    fun write(data: ByteArray): ByteArray {
+    @Synchronized
+    fun write(bytes: ByteArray): ByteArray {
         val stoppedMessage = stopped
         if (stoppedMessage != null) throw FrameTooLarge(stoppedMessage)
-        val pkts = parsePackets(data)
+        val data = bytes.copyOf() // what is checked is what goes out, whatever the caller does with its array
+        val pkts = guard.checkOutgoing(data)
         if (pkts.isEmpty() || pkts[0].cmd != VIDEO_CMD) {
             // A control write (never mixed with video): it goes out as-is.
             for (p in pkts) sentCounts[p.cmd] = (sentCounts[p.cmd] ?: 0) + 1
