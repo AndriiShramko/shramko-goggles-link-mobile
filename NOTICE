@@ -10,7 +10,9 @@ This repository holds a prototype user interface (ui/) and brand masters (brand/
 and no binaries from other projects yet. When code of another project is reused, it is listed here with its
 copyright, license and role, and its own license headers stay in the files. Planned reuse and its licenses are in
 docs/plan.md ("Reuse and credit"); for example goggles-bridge (Ammaar-Alam) is GPL-3.0-only: files taken from it
-keep that license and their headers.
+keep that license and their headers. tools/ep_protocol.py is a port of the main project's eyepiece-pc/ep_protocol.py
+(Shramko Goggles Link, AGPL-3.0-or-later), itself grounded in grom-labs/natartos PR #5 mods/eyepiece/bridge/proto.h
+(AGPL-3.0); the port keeps that license and its headers.
 
 Third-party tools the guides point to (scrcpy, AirPlay receivers) are links only; nothing of theirs is bundled.
 
