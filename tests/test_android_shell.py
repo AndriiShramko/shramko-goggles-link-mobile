@@ -43,3 +43,107 @@ def test_the_record_button_shows_only_where_it_works():
     box = re.search(r'<div id="record-box" hidden>(.*?)</div>', page, flags=re.S)
     assert box and 'id="record-test"' in box.group(1) and page.count('id="record-test"') == 1
     assert re.search(r"if \(window\.gogglesBridge[^)]*\) \{\s*document\.getElementById\('record-box'\)\.hidden = false", script)
+
+
+def _body(code, name):
+    """The body of one Kotlin function, one space between its words."""
+    start = code.index('{', code.index('fun %s(' % name))
+    depth = 0
+    for at in range(start, len(code)):
+        depth += {'{': 1, '}': -1}.get(code[at], 0)
+        if depth == 0:
+            return ' '.join(code[start + 1:at].split())
+    raise AssertionError('%s has no end' % name)
+
+
+def _app():
+    """Every Kotlin source that goes into the app or its helper module, without comments; no unit tests."""
+    paths = [p for p in sorted((ROOT / 'android').rglob('*.kt')) if '/src/main/' in p.as_posix()]
+    assert len(paths) > 5, 'the Android sources moved: this file reads nothing'
+    return {p.name: _code(p) for p in paths}
+
+
+def test_no_other_app_reaches_the_recording():
+    manifest = re.sub(r'<!--.*?-->', '', (MAIN / 'AndroidManifest.xml').read_text(encoding='utf-8'), flags=re.S)
+    parts = re.findall(r'<(activity|activity-alias|service|receiver|provider)\b([^>]*)>', manifest)
+    names = {re.search(r'android:name="([^"]+)"', rest).group(1): (kind, 'android:exported="false"' in rest)
+             for kind, rest in parts}
+    # the screen the person opens is the only part other apps may start
+    assert names.pop('.MainActivity') == ('activity', False)
+    assert names and all(closed for _, closed in names.values()), names
+    # a receiver made in code is open to every app before Android 13, and so is what it believes
+    for name, code in _app().items():
+        assert not re.search(r'\b(registerReceiver|sendBroadcast|BroadcastReceiver|RECEIVER_EXPORTED)\b', code), name
+
+
+def test_the_app_opens_no_usb_device():
+    for name, code in _app().items():
+        found = re.findall(r'\b(openDevice|openAccessory|claimInterface|bulkTransfer|controlTransfer|UsbRequest'
+                           r'|UsbDeviceConnection|requestPermission)\b', code)
+        assert not found, (name, found)
+
+
+def test_the_serial_never_reaches_the_page():
+    app = _app()
+    detect = _body(app['MainActivity.kt'], 'detect')
+    assert 'data.put("model", maskedProductName(result.device.productName))' in detect
+    # the raw name is used nowhere else in the file that talks to the page, nor is the device it came from
+    rest = app['MainActivity.kt'].replace('maskedProductName(result.device.productName)', '')
+    assert 'productName' not in rest and 'result.device' not in rest
+    for name, code in app.items():
+        assert not re.search(r'\bserialNumber\b|\bLog\.|\bprintln\(', code), name
+
+
+def test_an_outside_page_opens_in_the_browser_not_in_the_app():
+    code = _app()['MainActivity.kt']
+    # a page inside the WebView could call the bridge: record the screen, read the goggles' name
+    assert _body(code, 'shouldOverrideUrlLoading') == (
+        'val url = request.url if (url.host == WebViewAssetLoader.DEFAULT_DOMAIN) { return false } '
+        'startActivity(Intent(Intent.ACTION_VIEW, url)) return true')
+    assert re.findall(r'loadUrl\((.*)\)', code) == ['"https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/index.html"']
+
+
+def test_the_end_of_one_test_does_not_stop_the_next():
+    code = _app()['CaptureService.kt']
+    assert set(re.findall(r'\bstopSelf\([^)]*\)', code)) == {'stopSelf(startId)'}
+
+
+def test_one_test_at_a_time():
+    app = _app()
+    assert _body(app['CaptureService.kt'], 'start').startswith('if (running) return ')
+    assert _body(app['CaptureService.kt'], 'report').startswith('if (status != "started") running = false ')
+    assert '!CaptureService.running' in _body(app['MainActivity.kt'], 'requestRecord')
+    assert 'startForegroundService' not in app['MainActivity.kt'], 'only CaptureService.start may start a test'
+
+
+def test_a_failed_start_gives_everything_back():
+    code = _app()['ScreenRecorder.kt']
+    failed = _body(code, 'start').rsplit('catch (e: Exception)', 1)[1]
+    steps = [failed.find(s) for s in ('opened?.close()', 'release()', 'file.delete()', 'onError(')]
+    assert -1 not in steps and steps == sorted(steps), failed
+    # the projection is Android's "this app sees your screen": it must not outlive the test
+    release = _body(code, 'release')
+    for given_back in ('virtualDisplay?.release()', 'codec?.release()', 'inputSurface?.release()', 'projection.stop()'):
+        assert given_back in release, given_back
+
+
+def test_the_recording_notice_is_asked_for_and_a_no_does_not_stop_the_test():
+    code = _app()['MainActivity.kt']
+    ask = _body(code, 'requestRecord')
+    assert 0 <= ask.find('requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)') < ask.find('askForConsent()')
+    answer = _body(code, 'onRequestPermissionsResult')
+    assert answer.endswith('if (requestCode == REQUEST_NOTICES) askForConsent()'), answer
+
+
+def test_the_person_can_find_and_delete_the_recording():
+    app = _app()
+    # one name, so the file that is shown, deleted and written again is the same file
+    assert [n for n, c in app.items() if '.h264"' in c] == ['CaptureService.kt']
+    assert 'CaptureService.recordingFile(this).delete()' in _body(app['MainActivity.kt'], 'deleteRecording')
+    page = (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')
+    script = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
+    for part in ('record-file', 'record-path', 'record-delete'):
+        assert page.count('id="%s"' % part) == 1 and "getElementById('%s')" % part in script, part
+    # every command the page sends is one the app answers
+    sent = set(re.findall(r"recordCommand\('(\w+)'\)", script)) | set(re.findall(r"cmd: '(\w+)'", script))
+    assert sent == set(re.findall(r'"(\w+)" ->', _body(app['MainActivity.kt'], 'post'))) and 'delete_recording' in sent

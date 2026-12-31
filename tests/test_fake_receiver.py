@@ -157,3 +157,10 @@ def test_a_run_without_a_picture_fails(aus, tmp_path):
     assert r['checks']['at least one picture arrived'] is False
     assert r['checks']['keyframe flag == IDR'] is None      # nothing to judge: SKIP, never PASS
     assert r['returncode'] == 1 and r['ok'] is False
+
+
+def test_it_listens_on_this_computer_only():
+    source = (TOOLS / 'fake_receiver.py').read_text(encoding='utf-8')
+    # anything that listens has to name this computer: a test tool must not take pictures from the network
+    assert re.findall(r"\.bind\((.*)\)", source) == ["('127.0.0.1', port)"]
+    assert not re.search(r'create_server|start_server|socketserver|http\.server', source)
