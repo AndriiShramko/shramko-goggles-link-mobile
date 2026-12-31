@@ -22,6 +22,9 @@ xcuserdata/
 *.ipa
 *.mobileprovision
 Pods/
+# XcodeGen-generated project artefacts; the reviewable spec is ios/project.yml
+ios/*.xcodeproj
+ios/Info.plist
 
 # Node, if a shell (Capacitor) brings it
 node_modules/
