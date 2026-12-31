@@ -80,7 +80,7 @@
  "stream.record_rules": "Enkoder telefonu nie spełnia tych reguł:",
  "stream.record_denied": "Zgoda na przechwycenie ekranu odrzucona. Dotknij jeszcze raz, aby spróbować.",
  "stream.record_error": "Nie udało się nagrać.",
- "stream.record_unsupported": "Ten telefon nie może nagrywać swojego ekranu.",
+ "stream.record_unsupported": "Ta aplikacja nie może nagrywać ekranu na tym telefonie.",
  "stream.record_file": "Ostatnie nagranie to ten plik w telefonie; nowy test go zastąpi:",
  "stream.record_delete": "Usuń nagranie",
  "stream.record_deleted": "Nagranie usunięte.",

@@ -56,9 +56,15 @@ def _body(code, name):
     raise AssertionError('%s has no end' % name)
 
 
+# The gates of the phone's USB routes: libraries that nothing calls yet. They decide what a phone may ever send to
+# people's goggles, so the app gets them only when a person has decided so and changed this file with it.
+NOT_IN_THE_APP = ('duml', 'g3usb', 'guard', 'transport')
+
+
 def _app():
     """Every Kotlin source that goes into the app or its helper module, without comments; no unit tests."""
-    paths = [p for p in sorted((ROOT / 'android').rglob('*.kt')) if '/src/main/' in p.as_posix()]
+    paths = [p for p in sorted((ROOT / 'android').rglob('*.kt'))
+             if '/src/main/' in p.as_posix() and p.relative_to(ROOT / 'android').parts[0] not in NOT_IN_THE_APP]
     assert len(paths) > 5, 'the Android sources moved: this file reads nothing'
     return {p.name: _code(p) for p in paths}
 
@@ -74,6 +80,47 @@ def test_no_other_app_reaches_the_recording():
     # a receiver made in code is open to every app before Android 13, and so is what it believes
     for name, code in _app().items():
         assert not re.search(r'\b(registerReceiver|sendBroadcast|BroadcastReceiver|RECEIVER_EXPORTED)\b', code), name
+
+
+def test_the_app_does_not_use_the_usb_gates():
+    android = ROOT / 'android'
+    assert all(any((android / name / 'src' / 'main').rglob('*.kt')) for name in NOT_IN_THE_APP), 'a library moved'
+    # the build: one module, no other project or folder of sources in it
+    settings = _code(android / 'settings.gradle.kts')
+    assert re.findall(r'\binclude(?:Build|Flat)?\b\s*\(?([^)\n]*)', settings) == ['":app"'], settings
+    build = _code(android / 'app' / 'build.gradle.kts') + _code(android / 'build.gradle.kts')
+    assert not re.search(r'\bproject\s*\(|\bprojects\.|\bfiles\s*\(|\bfileTree\s*\(|\.\./(?!ui\b)', build), build
+    # the sources: no name of theirs, and no copy of a file of theirs
+    app = {p.name: p.read_text(encoding='utf-8') for p in (android / 'app').rglob('*')
+           if p.suffix in ('.kt', '.java') and '/build/' not in p.as_posix()}
+    assert 'MainActivity.kt' in app
+    for name, code in app.items():
+        assert not re.search(r'\bgoggleslink\.(%s)\b' % '|'.join(NOT_IN_THE_APP), code), name
+    theirs = {p.name for name in NOT_IN_THE_APP for p in (android / name / 'src' / 'main').rglob('*.kt')}
+    assert not theirs & set(app), theirs & set(app)
+
+
+def test_there_is_one_guard_and_one_gate():
+    # two copies of a gate drift apart, and the looser one is the one that gets used
+    found = {}
+    for path in sorted((ROOT / 'android').rglob('*.kt')):
+        if '/src/main/' in path.as_posix():
+            package = re.search(r'(?m)^package (\S+)', path.read_text(encoding='utf-8')).group(1)
+            found.setdefault(package, set()).add(path.relative_to(ROOT / 'android').parts[0])
+            assert package.split('.')[-1] in NOT_IN_THE_APP or path.name not in ('Guard.kt', 'DumlGate.kt'), path
+    for name in NOT_IN_THE_APP:
+        assert found['org.shramko.goggleslink.' + name] == {name}
+    names = [p.name for p in (ROOT / 'android').rglob('*.kt')]
+    assert all(names.count(n) == 1 for n in ('DumlV1.kt', 'Guard.kt', 'FrameGuard.kt', 'Duml.kt', 'DumlGate.kt'))
+
+
+def test_github_runs_the_tests_of_the_usb_gates():
+    flow = (ROOT / '.github' / 'workflows' / 'check.yml').read_text(encoding='utf-8')
+    loop = re.search(r'for module in ([\w ]+); do\s+gradle -p "android/\$module" [^\n]* test\n\s+done', flow)
+    assert loop and set(loop.group(1).split()) == set(NOT_IN_THE_APP)
+    really_ran = flow.split('- name: The tests really ran', 1)[1].split('- name:', 1)[0]
+    for name in NOT_IN_THE_APP:
+        assert 'android/%s/build/test-results/test/*.xml' % name in really_ran, name
 
 
 def test_the_app_opens_no_usb_device():
@@ -112,6 +159,8 @@ def test_one_test_at_a_time():
     app = _app()
     start = _body(app['CaptureService.kt'], 'start')
     assert start.startswith('if (running) return ') and start.endswith(' running = true'), start
+    # and the service says so itself: Android may bring it up in a new process, where start() never ran
+    assert _body(app['CaptureService.kt'], 'onStartCommand').startswith('running = true ')
     assert _body(app['CaptureService.kt'], 'report').startswith('if (status != "started") running = false ')
     assert '!CaptureService.running' in _body(app['MainActivity.kt'], 'requestRecord')
     assert 'startForegroundService' not in app['MainActivity.kt'], 'only CaptureService.start may start a test'

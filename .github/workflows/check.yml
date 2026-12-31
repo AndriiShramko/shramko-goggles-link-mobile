@@ -95,10 +95,17 @@ jobs:
           gradle -p android --no-daemon --console=plain :app:testDebugUnitTest :app:assembleDebug
       - name: The Eyepiece sender, unit tests
         run: gradle -p android/eyepiece --no-daemon --console=plain test
+      - name: The USB libraries, unit tests
+        run: |
+          for module in duml guard transport g3usb; do
+            gradle -p "android/$module" --no-daemon --console=plain test
+          done
       - name: The tests really ran
         run: |
           grep -ho '<testsuite [^>]*errors="[0-9]*"' \
-            android/app/build/test-results/testDebugUnitTest/*.xml android/eyepiece/build/test-results/test/*.xml
+            android/app/build/test-results/testDebugUnitTest/*.xml android/eyepiece/build/test-results/test/*.xml \
+            android/duml/build/test-results/test/*.xml android/guard/build/test-results/test/*.xml \
+            android/transport/build/test-results/test/*.xml android/g3usb/build/test-results/test/*.xml
       # The manifest that counts is the merged one: a library can add a permission of its own.
       - name: The app holds the shared ui/ and cannot use the network
         run: |

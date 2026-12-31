@@ -80,7 +80,7 @@
  "stream.record_rules": "手机编码器不满足以下规则：",
  "stream.record_denied": "屏幕捕获许可被拒绝。再点一次重试。",
  "stream.record_error": "录制失败。",
- "stream.record_unsupported": "这部手机无法录制屏幕。",
+ "stream.record_unsupported": "本应用无法在这部手机上录制屏幕。",
  "stream.record_file": "上次录制保存在手机上的这个文件里；新的测试会替换它：",
  "stream.record_delete": "删除录制文件",
  "stream.record_deleted": "录制文件已删除。",
