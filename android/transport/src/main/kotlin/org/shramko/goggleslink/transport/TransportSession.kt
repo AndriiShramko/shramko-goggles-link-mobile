@@ -196,6 +196,9 @@ class TransportSession internal constructor(
         } catch (lost: SessionLost) {
             val count = run.noIdentity() // it may have gone out: counted
             throw if (count is Refused) over(count) else lost
+        } catch (e: Error) {
+            run.noIdentity() // not only an Exception: this one may have gone out too
+            throw e
         }
     }
 

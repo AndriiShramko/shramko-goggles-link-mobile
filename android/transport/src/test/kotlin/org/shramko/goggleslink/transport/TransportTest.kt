@@ -520,6 +520,23 @@ class TransportTest {
         assertEquals(sent, goggles.sent.size)
     }
 
+    /** An Error of the USB layer at the question itself: that try is counted like any other. */
+    @Test
+    fun test_an_error_at_the_question_is_counted() {
+        val bench = Bench()
+        val goggles = FakeGoggles(says = null)
+        var sent = 0
+        repeat(1000) {
+            try {
+                bench.connect(goggles) { sent++; throw NoClassDefFoundError("usb") }.step()
+            } catch (e: NoClassDefFoundError) {
+            } catch (e: IdentityRefused) {
+            }
+        }
+        assertEquals(3, sent)
+        assertRaises<IdentityRefused> { bench.connect(goggles) }
+    }
+
     // --- The frame cap and the look at the encoder's output (the guard's rules, on the phone route) ---
 
     @Test

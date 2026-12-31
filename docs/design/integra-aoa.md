@@ -226,7 +226,7 @@ until a person decides so (`tests/test_android_shell.py` checks it).
 ## What is tested, and what waits for the lab
 
 The transport is pure Kotlin/JVM — no `android.*`, no `UsbManager`, no sockets — so it is tested on any computer
-with no goggles (`android/guard` 25 and `android/transport` 27 JVM tests; the goggles are a script, the send sink and the
+with no goggles (`android/guard` 25 and `android/transport` 28 JVM tests; the goggles are a script, the send sink and the
 clocks injected). They cover the packets byte for byte (goggles-bridge's own V2 packet for the same picture, sequence and
 time), every field of every template, the order and the times of a connection, no picture before simulator mode is
 answered, the final refusal, the new question after a new connection, two threads, the frame cap and the encoder check.
