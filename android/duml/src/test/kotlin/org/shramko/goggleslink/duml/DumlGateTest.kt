@@ -151,6 +151,50 @@ class DumlGateTest {
         assertTrue(early.sends(plan.enable))
     }
 
+    /** One enable per handshake: the same answer given again opens nothing. */
+    @Test
+    fun theSameAnswerDoesNotOpenTheEnableTwice() {
+        val gate = identified()
+        for (packet in plan.handshake) assertTrue(gate.sends(packet))
+        assertTrue(gate.noteHandshakeReply(answer("E3T_ZV902")))
+        assertTrue(gate.sends(plan.enable))
+        for (again in 1..1000) {
+            assertFalse(gate.noteHandshakeReply(answer("E3T_ZV902")))
+            assertFalse(gate.sends(plan.enable))
+        }
+        for (packet in plan.handshake) assertTrue(gate.sends(packet))
+        assertTrue(gate.noteHandshakeReply(answer("E3T_ZV902")))
+        assertTrue(gate.sends(plan.enable))
+    }
+
+    /** An enable that is open and not yet sent does not outlive a new identity answer or a handshake begun again. */
+    @Test
+    fun aNewStartClosesAnOpenEnable() {
+        for ((what, start) in listOf<Pair<String, (DumlGate) -> Unit>>(
+            "a new identity answer" to { it.noteIdentityReply(reply("E3T ZV902 SIM")); Unit },
+            "a handshake begun again" to { assertTrue(it.sends(plan.handshake[0])) },
+        )) {
+            val gate = identified()
+            assertTrue(gate.sends(plan.handshake[0]))
+            assertTrue(gate.noteHandshakeReply(answer("E3T_ZV902")))
+            start(gate)
+            assertFalse(what, gate.sends(plan.enable))
+        }
+    }
+
+    /** decide is one step under the gate's lock: a second thread waits while somebody holds it. */
+    @Test
+    fun decideWaitsForTheGatesLock() {
+        val gate = identified()
+        val other = Thread { gate.decide(plan.handshake[0]) }
+        synchronized(gate) {
+            other.start()
+            while (other.isAlive && other.state != Thread.State.BLOCKED) Thread.yield()
+            assertEquals(Thread.State.BLOCKED, other.state)
+        }
+        other.join()
+    }
+
     // goggles_usb.py enable(): "handshake names another model - service mode refused".
     @Test
     fun aHandshakeAnswerOfAnotherModelClosesTheGate() {

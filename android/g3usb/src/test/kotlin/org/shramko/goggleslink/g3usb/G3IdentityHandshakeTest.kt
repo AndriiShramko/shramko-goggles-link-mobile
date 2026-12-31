@@ -191,6 +191,15 @@ class G3IdentityHandshakeTest {
         }
     }
 
+    /** The IN endpoint is part of the check: the right OUT endpoint beside another IN one is not the DUML interface. */
+    @Test
+    fun anInterfaceWithAnotherInEndpointIsNotTaken() {
+        val fake = FakeGoggles(interfaces = listOf(G3UsbInterface(4, 0xFF, 0x43, 0x01, 0x04, 0x84)))
+        assertTrue("missing" in stopped(fake))
+        assertClean(fake, requests = 0)
+        assertTrue(fake.claims.isEmpty())
+    }
+
     /** goggles_usb.py detect(): with an ADB interface the goggles are in service mode, and nothing is asked. */
     @Test
     fun gogglesInServiceModeAreNotAsked() {

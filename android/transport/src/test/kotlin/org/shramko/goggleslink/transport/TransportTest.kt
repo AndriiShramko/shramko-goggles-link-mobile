@@ -462,6 +462,64 @@ class TransportTest {
         assertEquals((0 until 2000).toList(), videos)
     }
 
+    /** A session closed while its question is open is a try like any other: connect, ask, close cannot go on for ever. */
+    @Test
+    fun test_closing_an_unanswered_question_is_counted() {
+        val bench = Bench()
+        val goggles = FakeGoggles(says = null)
+        var refused = 0
+        repeat(1000) {
+            try {
+                val s = bench.connect(goggles)
+                s.step()
+                s.close()
+                s.close() // and only once per connection
+            } catch (e: IdentityRefused) {
+                refused++
+            }
+        }
+        assertEquals(3, goggles.sent.size)
+        assertEquals(997, refused)
+        assertRaises<IdentityRefused> { bench.connect(goggles) }
+    }
+
+    /** A request that got no answer is sent again after half a second, not sooner, however often step is called. */
+    @Test
+    fun test_an_unanswered_request_is_repeated_every_half_second() {
+        val bench = Bench()
+        val goggles = FakeGoggles(simulator = null)
+        val asked = ArrayList<Double>()
+        val s = bench.connect(goggles) { wire ->
+            goggles.take(wire)
+            if (goggles.names().last() == "simulator mode") asked.add(bench.now)
+        }
+        assertRaises<SessionLost> {
+            repeat(500) {
+                s.step(goggles.read())
+                bench.now += 0.01
+            }
+        }
+        assertEquals(3, asked.size)
+        for ((before, after) in asked.zipWithNext()) assertTrue("${after - before} s", after - before >= 0.499)
+    }
+
+    /** An Error of the USB layer is not an Exception, and still nobody knows how much went out: the session is over. */
+    @Test
+    fun test_an_error_of_the_usb_layer_ends_the_session() {
+        val bench = Bench()
+        val goggles = FakeGoggles()
+        var broken = false
+        val s = bench.start(bench.connect(goggles) { if (broken) throw NoClassDefFoundError("usb") else goggles.take(it) }, goggles)
+        broken = true
+        assertRaises<NoClassDefFoundError> { s.sendPicture(keyframe(1000)) }
+        broken = false
+        val sent = goggles.sent.size
+        assertEquals(TransportSession.State.ENDED, s.state)
+        assertRaises<SessionLost> { s.sendPicture(keyframe(1000)) }
+        assertRaises<SessionLost> { s.step() }
+        assertEquals(sent, goggles.sent.size)
+    }
+
     // --- The frame cap and the look at the encoder's output (the guard's rules, on the phone route) ---
 
     @Test

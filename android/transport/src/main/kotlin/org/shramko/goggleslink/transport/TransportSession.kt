@@ -183,6 +183,7 @@ class TransportSession internal constructor(
 
     /** The end of this connection from our side. Nothing is sent for it, as on the PC. */
     fun close(): Unit = synchronized(run.lock) {
+        if (state == State.ASKED) run.noIdentity() // the question is still open: counted
         if (ended == null) over(SessionLost("this connection was closed"))
     }
 

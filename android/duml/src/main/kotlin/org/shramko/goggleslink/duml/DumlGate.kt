@@ -106,6 +106,7 @@ class DumlGate(val bcdDevice: Int) {
         if (packet.contentEquals(plan.enable)) {
             if (!enableAllowed) return Verdict.Refuse("the enable packet waits for a </dji> answer of Goggles 3: nothing is sent")
             enableAllowed = false
+            nextHandshake = 0 // the next </dji> answer has to follow a new handshake
             return Verdict.Send(packet)
         }
         val place = plan.handshake.indexOfFirst { it.contentEquals(packet) }

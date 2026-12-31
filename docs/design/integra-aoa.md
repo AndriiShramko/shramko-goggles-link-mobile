@@ -38,7 +38,7 @@ proven on goggles yet.
 
 **What speaks against V2 so far.** goggles-bridge tried V2 video over the **PC cable** (the goggles as the USB device,
 Goggles 2), with and without LogicLink, from the PC's address and the app's: the screen stayed black in every run, up to
-180 s and 10,798 pictures, and only the change to V1 gave a picture (its
+180 s and 10,798 pictures (its first V2 run lost the USB connection after 16.6 s), and only the change to V1 gave a picture (its
 [experiments](https://github.com/Ammaar-Alam/goggles-bridge/blob/main/docs/research/EXPERIMENTS.md)). That does not
 disprove the accessory route, where the goggles are the host and expect DJI's phone app, but nobody has shown here that
 it works. If the first run on goggles stays black, this is the first thing to look at.
@@ -216,7 +216,7 @@ sends under our own guard. The design decision the issue asks for is made here: 
 The hard rules of [docs/warnings.md](../warnings.md) and the main project's
 [safety rules](https://github.com/AndriiShramko/shramko-goggles-link/blob/main/CONTRIBUTING.md#safety-rules-do-not-break-these)
 bind this route: Integra, Goggles 2 and Goggles 3 share the USB id, so the model is identified before any video and
-nothing is ever sent to a Goggles 3 on this route; only the four allowlisted packets go out, whole, in the stage
+nothing but the identity request is ever sent to a Goggles 3 on this route; only the four allowlisted packets go out, whole, in the stage
 that allows them; no DJI app code is used; the frame cap is never raised by a tester; and nothing is tested against
 real goggles before the separate goggles-safety review — a contributor's agent never runs the lab check. The phone
 writes nothing to the goggles beyond the allowlisted DUML packets; it never touches the goggles' firmware, keys or
@@ -226,7 +226,7 @@ until a person decides so (`tests/test_android_shell.py` checks it).
 ## What is tested, and what waits for the lab
 
 The transport is pure Kotlin/JVM — no `android.*`, no `UsbManager`, no sockets — so it is tested on any computer
-with no goggles (`android/guard` 25 and `android/transport` 24 JVM tests; the goggles are a script, the send sink and the
+with no goggles (`android/guard` 25 and `android/transport` 27 JVM tests; the goggles are a script, the send sink and the
 clocks injected). They cover the packets byte for byte (goggles-bridge's own V2 packet for the same picture, sequence and
 time), every field of every template, the order and the times of a connection, no picture before simulator mode is
 answered, the final refusal, the new question after a new connection, two threads, the frame cap and the encoder check.
