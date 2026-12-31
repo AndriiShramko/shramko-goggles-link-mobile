@@ -153,7 +153,7 @@
     } else if (recordEvent.status === 'finished') {
       var text = t('stream.record_done');
       if (recordEvent.unmet && recordEvent.unmet.length) {
-        text += ' ' + t('stream.record_rules') + recordEvent.unmet.join(', ') + '.';
+        text += ' ' + t('stream.record_rules') + ' ' + recordEvent.unmet.join(', ') + '.';
       }
       el.textContent = text;
     } else if (recordEvent.status === 'denied') {
