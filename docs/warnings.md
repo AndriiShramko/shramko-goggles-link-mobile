@@ -12,6 +12,20 @@ The full rules and the recovery order are in the main project:
 The prototype in `ui/` is a web page. It does not touch USB, goggles or the phone's screen, it sends nothing over the
 network and it stores only your language and theme in the browser. The Start button is off.
 
+## Today: the first Android test app
+
+The app in [android/](../android/README.md) is built from source; there is no download, and we have not tried it on a
+phone yet. It shows the prototype on the phone and does two more things:
+
+- It reads Android's list of USB devices and shows whether it finds DJI goggles, by the name they give themselves. It
+  opens no USB device and sends nothing to the goggles, so it changes nothing on them. When you plug goggles in,
+  Android itself may offer to open the app.
+- It records the phone's screen for ten seconds, only after you press the button and agree in Android's dialog.
+  Everything on the screen is in the recording, messages too. The file stays on the phone; the app shows where it is and can
+  delete it.
+
+It does not stream, and the Start button is off there too.
+
 ## Way B: through a computer
 
 The phone shows its screen on a computer (scrcpy for Android, an AirPlay receiver for iPhone) and Shramko Goggles

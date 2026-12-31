@@ -8,11 +8,14 @@
 
 **Stream your Android or iPhone screen to DJI Goggles 3 or DJI Goggles Integra, for example to play a phone game in
 your goggles: open-source phone apps "Shramko Goggles Link for Android" and "Shramko Goggles Link for iPhone". In
-development: this repository starts with a clickable prototype, and it does not stream yet.** We are building it in the
-open with pilots, programmers and people who work with an AI agent: [pick a task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1).
+development: this repository has a clickable prototype and a first Android test app, and nothing streams yet.** We are
+building it in the open with pilots, programmers and people who work with an AI agent: [pick a task](https://github.com/AndriiShramko/shramko-goggles-link-mobile/issues/1).
 
 > **Status:** Android phone to goggles is **in progress**: Shramko Goggles Link 1.8.0 has a `--source phone` option
-> for developers only, and there is no app yet. iPhone to goggles is **planned**. All goggles and what works on each:
+> for developers only. A first Android **test app** can be built from source ([android/](android/README.md)); there is
+> no download. It looks for DJI goggles on the USB cable and records a 10-second test of the phone's screen into a
+> file on the phone. It sends nothing to the goggles and does not stream, and we have not tried it on a phone yet.
+> iPhone to goggles is **planned**. All goggles and what works on each:
 > [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link#which-goggles-what-works) and
 > [the goggles page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/). Test phones are one of the goals of
 > [the fund](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/fund/); a contribution buys no feature, date or
@@ -80,7 +83,7 @@ Nothing here is checked on real goggles yet. "Research" means the route is studi
 | Android, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | beta on the PC side, not tested by us |
 | iPhone, cable (A) | research: Apple's rules may block it | research: Apple's rules may block it | research | not started |
 | iPhone, through a computer (B) | not tested by us, testers wanted | not tested by us (Windows program) | experimental | beta on the PC side, not tested by us |
-| The apps themselves | prototype UI, does not stream yet | prototype UI | prototype UI | not started |
+| The apps themselves | prototype UI and a first Android test app built from source, does not stream yet | prototype UI | prototype UI | not started |
 
 Through a computer, the goggles a computer supports are those of [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link#which-goggles-what-works):
 Windows for Goggles 3 and Integra (Goggles 2 and N3 beta, not checked by us), the Mac beta and the Linux launcher for Goggles 3 only.
@@ -96,6 +99,9 @@ python -m http.server 8000
 Open http://localhost:8000/ in a browser, in the phone view of its developer tools. Six screens in English, Polish,
 Ukrainian and Russian: connect (way A or B), stream, our projects, build it with us, help, about. The Start button is
 off and every screen says "Prototype: does not stream yet". Details: [ui/README.md](ui/README.md).
+
+The Android test app shows the same screens on a phone. You build it yourself, there is no file to download:
+[android/README.md](android/README.md) says how, and what it does and does not do.
 
 ## Build it with us
 
@@ -141,6 +147,9 @@ These apps are one part of a family of open projects for DJI goggles. The same l
 ## Limits and safety
 
 - The prototype in `ui/` does nothing to goggles or USB devices and collects nothing. It is a web page.
+- The Android test app reads the phone's list of USB devices and opens none of them. It records the screen for ten
+  seconds, only after you press the button and agree in Android's own dialog. The recording stays on the phone; the
+  app shows where the file is and can delete it.
 - The future cable route to Goggles 3 would do on the goggles what the PC program does: a temporary root through the
   goggles' service mode and our receiver in `/vendor/natartos/`. Read
   [docs/warnings.md](docs/warnings.md) and the main project's
