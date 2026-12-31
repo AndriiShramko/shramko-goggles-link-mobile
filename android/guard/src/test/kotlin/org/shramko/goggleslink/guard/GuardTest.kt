@@ -80,6 +80,14 @@ class GuardTest {
         return p
     }
 
+    /** [packet] with another header checksum and a packet checksum that fits it: only the first one is wrong. */
+    private fun wrongHeaderChecksum(packet: ByteArray): ByteArray {
+        val head = packet.copyOf(packet.size - 2)
+        head[3] = (head[3] + 1).toByte()
+        val crc = crc16(head)
+        return head + byteArrayOf(crc.toByte(), (crc shr 8).toByte())
+    }
+
     private fun assertForbidden(guard: Guard, data: ByteArray, why: String = "") {
         try {
             guard.checkOutgoing(data)
@@ -274,6 +282,13 @@ class GuardTest {
             }
         }
         for (at in 7..10) phone.checkOutgoing(v2With(at, 0xEE)) // the 32-bit sequence is free
+        // and 1 to 65 404 encoded bytes behind it
+        for ((encoded, goes) in listOf(0 to false, 1 to true, V2_CHUNK to true, V2_CHUNK + 1 to false)) {
+            val packet = v2Video.copyOf(V2_HEADER) + ByteArray(VIDEO_HEADER + encoded + 2)
+            packet[3] = packet.size.toByte()
+            packet[4] = (packet.size shr 8).toByte()
+            if (goes) phone.checkOutgoing(refit(packet)) else assertForbidden(phone, refit(packet), "$encoded encoded bytes")
+        }
     }
 
     /** Heartbeat, identity and simulator mode in V2 framing are not packets of ours, in any stage. */
@@ -316,6 +331,26 @@ class GuardTest {
             assertForbidden(phone, short + buildPacket("identity", 1, Route.PHONE), "length $size")
         }
         for (cut in 1 until v2Video.size) assertForbidden(phone, v2Video.copyOf(cut), "cut at $cut")
+        // 27 and 28 bytes: the checksum lies inside the header. With the right sequence it reads as the command there,
+        // everything fits, and the payload would end before it begins.
+        for (size in listOf(V2_HEADER, V2_HEADER + 1)) {
+            val short = v2Video.copyOf(size)
+            short[3] = size.toByte()
+            var found = 0
+            for (seq in 0..0xFFFFF) {
+                for (i in 0..3) short[7 + i] = (seq shr (8 * i)).toByte()
+                short[V2_CRC8] = crc8(short.copyOf(V2_CRC8)).toByte()
+                val crc = crc16(short.copyOf(size - 2))
+                val fits = if (size == V2_HEADER) crc == 0x0053 else crc and 0xFF == 0x00
+                if (!fits) continue
+                short[size - 2] = crc.toByte()
+                short[size - 1] = (crc shr 8).toByte()
+                assertForbidden(phone, short + v2Video, "length $size")
+                found++
+                if (found == 3) break
+            }
+            assertEquals("length $size", 3, found)
+        }
     }
 
     // --- the identity gate ------------------------------------------------------------------------------
@@ -369,7 +404,7 @@ class GuardTest {
                 "to somebody else" to identityReply("E3T ZV901 SIM", other),
                 "another command" to makePkt(route.sender, 0x00, 0x4F, byteArrayOf(0) + "E3T ZV901".toByteArray(), RESPONSE_BIT, 7, GOGGLES_1),
                 "a wrong packet checksum" to good.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() },
-                "a wrong header checksum" to good.copyOf().also { it[3] = (it[3] + 1).toByte() },
+                "a wrong header checksum" to wrongHeaderChecksum(good),
                 "no packet around it" to "E3T ZV901 SIM".toByteArray(),
                 "cut" to good.copyOf(good.size - 1),
             )

@@ -171,7 +171,7 @@ the encoder starts at the lowest bitrate it offers and is capped at **16 Mbps**,
 message recommends (`--bridge-bitrate-mbps=16`; the PC route's choices run 8-40). The transport does not set the
 bitrate — it measures every frame across writes and lets the cap decide. Whether a phone's keyframes stay under the cap
 at 16 Mbps is **not measured**. goggles-bridge measured a keyframe of 67 KB at 20 Mbps with an encoder buffer of eight
-frames, on a PC; a phone's encoder offers no such buffer setting. If keyframes are over the cap, the stream stops at the
+frames, on a PC; what a phone's encoder does was not looked at. If keyframes are over the cap, the stream stops at the
 third one within ten seconds, so this has to be measured on phones before any run on goggles.
 
 **How the stream stops.** Three ways, all through the guard, never by killing anything:
@@ -203,8 +203,8 @@ never packetized. The full `check_h264.py` pass on two phones is the lab remaind
 transport (`android/transport`: `LogicLink`, `DumlV2Video`, `EncoderCheck`, `TransportRun`, `TransportSession`) and
 the guard's V2 parser are written from `MOBILE_PROTOCOL.md` and the H.264 spec, with YMirror's `Control.kt` / `Video.kt` /
 `Session.kt` (GPL-3.0) read as the reference for the handshake order, the chunk size, the timestamp rule and the
-never-repeat stamp. Because no GPL code is copied, no GPL header is carried and `NOTICE` needs no new entry for the
-transport; the credit chain that does exist — the main project's `duml.py` / `bridge_goggles2.py`, ported from
+never-repeat stamp. Because no GPL code is copied, no GPL header is carried; `NOTICE` names the protocol page the
+packets are written from. The credit chain that does exist — the main project's `duml.py` / `bridge_goggles2.py`, ported from
 grom-labs/toolya (AGPL-3.0) — is already in the repository `NOTICE`, and the guard and transport keep the
 AGPL-3.0-or-later header and a line of credit to the main project. Had YMirror's code been copied, the issue's
 "done means" would require its GPL-3.0-only header and copyright line kept and listed in `NOTICE`, and an APK

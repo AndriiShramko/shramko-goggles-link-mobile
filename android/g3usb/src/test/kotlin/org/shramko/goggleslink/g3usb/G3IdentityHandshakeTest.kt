@@ -161,6 +161,7 @@ class G3IdentityHandshakeTest {
         val chatty = FakeGoggles(reads = List(90 * 19) { other })
         assertTrue("silent" in stopped(chatty))
         assertClean(chatty, requests = 90)
+        assertEquals(90 * 19, chatty.readCount) // 19 reads a question, then the next question
     }
 
     // --- One client per goggles: a held interface is never forced.

@@ -97,7 +97,11 @@ class DumlGateTest {
         for ((what, bytes) in mapOf(
             "nothing" to ByteArray(0), "no packet around it" to "E3T ZV902".toByteArray(), "cut" to good.copyOf(good.size - 1),
             "packet checksum" to good.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() },
-            "header checksum" to good.copyOf().also { it[3] = (it[3] + 1).toByte() },
+            "header checksum" to good.copyOf(good.size - 2).let { head ->
+                head[3] = (head[3] + 1).toByte() // and a packet checksum that fits: only the header's is wrong
+                val crc = Duml.crc16(head)
+                head + byteArrayOf(crc.toByte(), (crc shr 8).toByte())
+            },
             "sender" to reply("E3T ZV902", sender = 0x1C), "receiver" to reply("E3T ZV902", to = 0x02),
             "sequence" to reply("E3T ZV902", seq = 0x2701), "no response bit" to reply("E3T ZV902", flags = 0),
             "status" to reply("E3T ZV902", status = 1), "command" to reply("E3T ZV902", id = 0x4F),

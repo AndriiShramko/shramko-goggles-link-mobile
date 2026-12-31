@@ -395,10 +395,12 @@ class TransportTest {
         assertRaises<SessionLost> { s.sendPicture(keyframe(1000)) } // the old session never speaks to what comes next
         assertRaises<SessionLost> { s.step() }
         assertTrue(goggles.sent.isEmpty())
-        val next = FakeGoggles()
+        val next = FakeGoggles(says = null) // what is plugged in now has not said who it is
         val s2 = bench.connect(next)
-        assertRaises<ForbiddenPacket> { s2.sendPicture(keyframe(1000)) }
-        s2.step()
+        repeat(10) {
+            assertRaises<ForbiddenPacket> { s2.sendPicture(keyframe(1000)) }
+            s2.step(next.read())
+        }
         assertEquals(listOf("identity"), next.names())
     }
 
