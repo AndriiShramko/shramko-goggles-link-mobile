@@ -20,8 +20,9 @@ It sends **nothing** to the goggles.
 - Has **no** `INTERNET` permission: the UI is offline from the assets, and the
   browser handles the outside links.
 - Reads Android's list of USB devices and shows which DJI goggles are plugged in,
-  by the name they give themselves, with the serial masked (#10). It asks for
-  Android's USB permission but opens nothing. Goggles 3 call themselves
+  by the name they give themselves, with the serial masked (#10). That needs no USB
+  access: the app does not ask for it and opens no device. Android itself may offer to
+  open the app when goggles are plugged in. Goggles 3 call themselves
   `Goggles3-...`; Integra can show up as `e3t-...` and Goggles 2 as
   `DJI Goggles 2-...`, and the app does not pick those yet.
 - Records a 10-second H.264 test of the phone's screen, after Android's own consent

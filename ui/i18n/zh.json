@@ -132,7 +132,7 @@
  "build.discord": "在 Discord 上和我们聊",
  "help.title": "帮助与安全",
  "help.now_title": "这个原型做什么",
- "help.now_text": "不对眼镜做任何事，也不通过 USB 做任何事。不收集、不发送任何数据：无账号，无统计。链接只在你按下时才打开。",
+ "help.now_text": "不向眼镜发送任何内容。Android 应用会读取手机的 USB 设备列表，以查看是否插有 DJI 眼镜；你按下按钮时，它会录制 10 秒屏幕测试，录制文件留在手机上。在浏览器和 iPhone 上，这两件事都不会做。不向任何地方发送数据：无账号，无统计。链接只在你按下时才打开。",
  "help.plan_title": "应用计划对眼镜做什么",
  "help.plan_g3": "DJI Goggles 3：与 PC 程序相同。计划使用眼镜的服务模式，并在眼镜上放一个小型接收器；停止时，眼镜会自动回到 DJI 画面。",
  "help.plan_integra": "DJI Goggles Integra：使用眼镜自带的 DJI Virtual Flight 画面；不打算在眼镜上安装任何东西。",

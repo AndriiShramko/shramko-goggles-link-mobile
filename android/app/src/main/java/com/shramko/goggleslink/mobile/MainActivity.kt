@@ -44,10 +44,6 @@ class MainActivity : Activity() {
     private lateinit var assetLoader: WebViewAssetLoader
     private lateinit var usbFinder: UsbGogglesFinder
 
-    // The permission dialog is asked at most once per run, so a denied pick does not
-    // pop it again every time the page asks.
-    private var permissionRequested = false
-
     // The test recording of issue #9 reports its progress through this receiver, which
     // forwards each event to the page through the JS bridge.
     private val recordReceiver = object : BroadcastReceiver() {
@@ -143,15 +139,6 @@ class MainActivity : Activity() {
                 }
             }
             emitEvent(JSONObject().put("event", "detect").put("data", data).toString())
-            // The read-only pick needed no permission; ask for it once now, so the
-            // user has granted access before a later step (#11) opens the goggles.
-            if (result is PickResult.Picked && !permissionRequested) {
-                val device = usbFinder.deviceFor(result.device)
-                if (device != null && !usbFinder.hasPermission(device)) {
-                    usbFinder.requestPermission(device)
-                    permissionRequested = true
-                }
-            }
         }
     }
 

@@ -132,7 +132,7 @@
  "build.discord": "Talk to us on Discord",
  "help.title": "Help and safety",
  "help.now_title": "What this prototype does",
- "help.now_text": "Nothing to your goggles and nothing over USB. It collects nothing and sends nothing: no account, no analytics. A link opens only when you press it.",
+ "help.now_text": "It sends nothing to your goggles. The Android app reads the phone's list of USB devices to see whether DJI goggles are plugged in, and records a 10-second test of the screen when you press the button; the recording stays on the phone. In a browser and on an iPhone it does neither. It sends nothing anywhere: no account, no analytics. A link opens only when you press it.",
  "help.plan_title": "What the app is meant to do to the goggles",
  "help.plan_g3": "DJI Goggles 3: the same way as the PC program. It is meant to use the goggles' service mode and put a small receiver on them; when it stops, the goggles return to the DJI screen by themselves.",
  "help.plan_integra": "DJI Goggles Integra: the goggles' own DJI Virtual Flight screen; nothing is meant to be installed on them.",

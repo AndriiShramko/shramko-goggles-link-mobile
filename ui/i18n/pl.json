@@ -132,7 +132,7 @@
  "build.discord": "Napisz do nas na Discordzie",
  "help.title": "Pomoc i bezpieczeństwo",
  "help.now_title": "Co robi ten prototyp",
- "help.now_text": "Nic nie robi z goglami i nic nie przesyła przez USB. Niczego nie zbiera i niczego nie wysyła: bez konta, bez analityki. Link otwiera się tylko, gdy go naciśniesz.",
+ "help.now_text": "Niczego nie wysyła do gogli. Aplikacja na Androida czyta listę urządzeń USB telefonu, żeby zobaczyć, czy podłączone są gogle DJI, i nagrywa 10-sekundowy test ekranu, gdy naciśniesz przycisk; nagranie zostaje w telefonie. W przeglądarce i na iPhonie nie robi ani jednego, ani drugiego. Nigdzie niczego nie wysyła: bez konta, bez analityki. Link otwiera się tylko, gdy go naciśniesz.",
  "help.plan_title": "Co aplikacja ma robić z goglami",
  "help.plan_g3": "DJI Goggles 3: tak samo jak program na PC. Ma włączać tryb serwisowy gogli i umieszczać na nich mały odbiornik; gdy się zatrzyma, gogle same wracają do ekranu DJI.",
  "help.plan_integra": "DJI Goggles Integra: własny ekran gogli DJI Virtual Flight; nic nie ma być na nich instalowane.",

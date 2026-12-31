@@ -35,7 +35,9 @@
             </intent-filter>
             <!-- The device filter (vendor 0x2ca3) tells Android which USB devices this
                  app is interested in; the pick still refuses by name, because Goggles 3,
-                 Integra, N3 and some drones share that id (issue #10). -->
+                 Integra, N3 and some drones share that id (issue #10). When such a device is
+                 plugged in, Android itself may offer to open the app; the USB access that comes
+                 with a yes is not used. -->
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             </intent-filter>
