@@ -11,10 +11,11 @@
 #         -destination 'generic/platform=iOS Simulator' \
 #         CODE_SIGNING_ALLOWED=NO build
 #
-# The shared ui/ folder (the repo-root UI both phone apps use) is added as a
-# resource, so Xcode copies it into the app bundle at build time. It is never
-# duplicated into ios/ in git. The Swift side locates index.html whether the
-# folder lands under a "ui" subfolder or at the bundle root.
+# The shared ui/ folder (the repo-root UI both phone apps use) is a folder
+# reference in the resources phase, so Xcode copies it into the app bundle as
+# the folder "ui", with i18n/ inside it. It is never duplicated into ios/ in
+# git. XcodeGen has no "resources" key of a target: it would ignore one with a
+# warning and leave ui/ out of the app.
 #
 # App icon: the source of truth is brand/app-icon.svg at the repo root. iOS
 # needs PNG sizes in an AppIcon asset catalog; per issue #8 the maintainer
@@ -39,9 +40,10 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-    resources:
       # The shared UI of both phone apps, copied into the bundle at build time.
       - path: ../ui
+        type: folder
+        buildPhase: resources
     info:
       path: Info.plist
       properties:
