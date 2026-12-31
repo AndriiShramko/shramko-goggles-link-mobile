@@ -23,8 +23,7 @@ import java.io.FileOutputStream
  * The encoder is configured for the main project's docs/ARCHITECTURE.md "Encoder
  * requirements": exactly [ENCODER_WIDTH]x[ENCODER_HEIGHT] (Android itself scales the
  * mirrored screen into a display of that size and pads the rest), no B-frames, a keyframe
- * every second, SPS and PPS on every keyframe where the phone offers it, and low latency
- * where offered.
+ * every second, and SPS and PPS on every keyframe where the phone offers it.
  * Android has no key for one slice per frame and does not promise an AUD, so the app
  * inserts the AUD ([recordedPicture]) before every access unit and counts the slices
  * ([unmetRuleNumbers]) to report which rule a phone's encoder does not meet.
@@ -244,8 +243,9 @@ class ScreenRecorder(
         /**
          * The encoder configuration for the main project's docs/ARCHITECTURE.md "Encoder
          * requirements" (issue #9): exactly 1920x1080, no B-frames, a keyframe every
-         * second, low latency where offered, and SPS and PPS on every keyframe when
-         * [headersOnKeyframes] asks for it. The bitrate is an average ([clampIntegraBitrateBps]):
+         * second, and SPS and PPS on every keyframe when [headersOnKeyframes] asks for it.
+         * MediaFormat's low-latency key is not set: it is meant for decoders, and from
+         * Android 11 on the older encoder layer refuses it for every encoder. The bitrate is an average ([clampIntegraBitrateBps]):
          * a single picture, a keyframe above all, can still be over the Integra route's
          * 56 000-byte cap. See [INTEGRA_MAX_FRAME_BYTES] before anything of this is sent.
          */
@@ -260,9 +260,8 @@ class ScreenRecorder(
             format.setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE)
             format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             format.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
-            // MediaFormat has no setBoolean; these two flags are set as the integer 1 (true).
+            // MediaFormat has no setBoolean; the flag is set as the integer 1 (true).
             if (headersOnKeyframes) format.setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1)
-            format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
             return format
         }
     }

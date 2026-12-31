@@ -147,3 +147,8 @@ def test_the_person_can_find_and_delete_the_recording():
     # every command the page sends is one the app answers
     sent = set(re.findall(r"recordCommand\('(\w+)'\)", script)) | set(re.findall(r"cmd: '(\w+)'", script))
     assert sent == set(re.findall(r'"(\w+)" ->', _body(app['MainActivity.kt'], 'post'))) and 'delete_recording' in sent
+
+
+def test_the_encoder_is_not_asked_for_low_latency():
+    # Android's older encoder layer refuses the key for every encoder: no test could be recorded on such a phone
+    assert 'LOW_LATENCY' not in _app()['ScreenRecorder.kt']
