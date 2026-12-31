@@ -143,8 +143,13 @@ class CaptureService : Service() {
             running = true
         }
 
-        /** The one recording this app keeps: a new test replaces it. */
+        /** The one recording this app keeps: a new test replaces it once it has worked. */
         fun recordingFile(context: Context) = File(context.getExternalFilesDir(null), "ggl-test.h264")
+
+        /** Delete what a test left behind when Android ended the app in the middle of it. */
+        fun dropUnfinished(context: Context) {
+            if (!running) ScreenRecorder.unfinished(recordingFile(context)).delete()
+        }
 
         private const val EXTRA_RESULT_CODE = "resultCode"
         private const val EXTRA_RESULT_DATA = "resultData"

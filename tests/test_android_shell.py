@@ -119,7 +119,7 @@ def test_one_test_at_a_time():
 def test_a_failed_start_gives_everything_back():
     code = _app()['ScreenRecorder.kt']
     failed = _body(code, 'start').rsplit('catch (e: Exception)', 1)[1]
-    steps = [failed.find(s) for s in ('opened?.close()', 'release()', 'file.delete()', 'onError(')]
+    steps = [failed.find(s) for s in ('opened?.close()', 'release()', 'part.delete()', 'onError(')]
     assert -1 not in steps and steps == sorted(steps), failed
     # the projection is Android's "this app sees your screen": it must not outlive the test
     release = _body(code, 'release')
@@ -162,3 +162,14 @@ def test_there_is_one_copy_of_the_screen_and_it_hears_the_test():
     assert 'CaptureService.listener = recordListener' in _body(_app()['MainActivity.kt'], 'onCreate')
     script = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
     assert "recordCommand('recording');" in script[script.index('function start()'):]
+
+
+def test_a_failed_test_leaves_the_old_recording():
+    code = _app()['ScreenRecorder.kt']
+    assert re.findall(r'FileOutputStream\((\w+)\)', code) == ['part'] and 'file.delete()' not in code
+    end = _body(code, 'finish')
+    # it takes the old one's place only after it is known to hold pictures; else it goes away
+    steps = [end.find(s) for s in ('failure ?: when {', 'part.length() == 0L ->', '!part.renameTo(file) ->', 'part.delete()', 'onError(', 'onFinished(')]
+    assert -1 not in steps and steps == sorted(steps), end
+    # a test cut short with the app is not left lying on the phone, where nobody would see it
+    assert 'CaptureService.dropUnfinished(this)' in _body(_app()['MainActivity.kt'], 'onCreate')

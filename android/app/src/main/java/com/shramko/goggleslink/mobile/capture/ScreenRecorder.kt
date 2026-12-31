@@ -38,6 +38,9 @@ class ScreenRecorder(
     private val onError: (String) -> Unit,
 ) {
 
+    /** Where a test is written until it is known to have worked: a failed one leaves [file] as it was. */
+    private val part = unfinished(file)
+
     private var codec: MediaCodec? = null
     private var inputSurface: Surface? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -58,15 +61,15 @@ class ScreenRecorder(
 
     /**
      * Start the recording: configure the encoder, mirror the screen into its input
-     * surface and drain the encoded access units to [file], which replaces the test before
-     * it. The recording stops by itself after [TEST_DURATION_MS]. Called on the main thread, the
+     * surface and drain the encoded access units to [part]; [finish] makes that [file]. The
+     * recording stops by itself after [TEST_DURATION_MS]. Called on the main thread, the
      * thread the callback and the timer run on too, so neither can come before the end of
      * this function.
      */
     fun start() {
         var opened: FileOutputStream? = null
         try {
-            val out = FileOutputStream(file)
+            val out = FileOutputStream(part)
             opened = out
             val encoder = openEncoder()
             codec = encoder
@@ -103,7 +106,7 @@ class ScreenRecorder(
             } catch (closeError: Exception) {
             }
             release()
-            file.delete()
+            part.delete()
             onError(e.message ?: "recorder failed to start")
         }
     }
@@ -150,9 +153,13 @@ class ScreenRecorder(
         }
         release()
         // A broken or empty file is a failed recording, never "test recorded".
-        val error = failure ?: if (file.length() == 0L) "the encoder gave no picture" else null
+        val error = failure ?: when {
+            part.length() == 0L -> "the encoder gave no picture"
+            !part.renameTo(file) -> "the recording could not be saved"
+            else -> null
+        }
         if (error != null) {
-            file.delete()
+            part.delete()
             onError(error)
             return
         }
@@ -229,6 +236,9 @@ class ScreenRecorder(
     }
 
     companion object {
+        /** The name [file] has while its test still records. */
+        fun unfinished(file: File) = File(file.path + ".part")
+
         /** The test recording lasts ten seconds, as the issue asks. */
         const val TEST_DURATION_MS = 10_000L
 

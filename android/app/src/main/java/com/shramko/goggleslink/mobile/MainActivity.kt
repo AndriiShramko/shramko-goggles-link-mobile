@@ -68,6 +68,7 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(GogglesBridge(), "gogglesBridge")
 
         CaptureService.listener = recordListener
+        CaptureService.dropUnfinished(this)
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
