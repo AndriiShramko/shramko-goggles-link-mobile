@@ -23,17 +23,17 @@ import com.shramko.goggleslink.mobile.usb.maskedProductName
 import org.json.JSONObject
 
 /**
- * The Android app shell (issue #7, stage M2) plus the read-only USB goggles pick
- * (issue #10, stage M3.1).
+ * The Android app shell (issue #7, stage M2), the read-only USB goggles pick (issue #10,
+ * stage M3.1) and the test recording of the phone's screen (issue #9, stage M2.3).
  *
  * It shows the shared UI from `ui/` (served from the app's assets through
  * [WebViewAssetLoader]) in a full-screen WebView, and answers the page's "detect"
  * command through a small JS bridge: [UsbGogglesFinder] lists the DJI devices on the
  * bus read-only and [com.shramko.goggleslink.mobile.usb.selectGoggles] picks the one
- * goggles by its name on the bus. The bridge is the first of the commands
- * `docs/plan.md` describes; screen capture and the stream (#9, #11) come later.
- * External links open in the phone's browser. There is still no screen capture and
- * no signing keys.
+ * goggles by its name on the bus. "record" asks for Android's screen-capture consent and
+ * starts [CaptureService], which records ten seconds into a file on the phone. Nothing is
+ * sent to the goggles: the stream (#11) comes later. External links open in the phone's
+ * browser.
  *
  * The "Prototype: does not stream yet" banner lives in `ui/` and stays until the
  * app really streams.

@@ -11,65 +11,41 @@ package com.shramko.goggleslink.mobile.capture
 /**
  * The encoder's fixed output size: the goggles' panel has no scaler, so the stream is
  * always exactly 1920x1080 (the main project's docs/ARCHITECTURE.md "Encoder
- * requirements", issue #9). The phone's screen is scaled or padded into this frame.
+ * requirements", issue #9). Android scales and pads the phone's screen into this frame.
  */
 const val ENCODER_WIDTH = 1920
 const val ENCODER_HEIGHT = 1080
 
 /**
  * The Integra / Goggles 2 Virtual Flight route's hard frame cap, in bytes — the main
- * project's `MAX_FRAME_BYTES` in orchestrator/bridge_goggles2.py, never raised: a frame
- * over it left the goggles' screen black until a power cycle (issue #9).
+ * project's `MAX_FRAME_BYTES` in orchestrator/bridge_goggles2.py, never raised: a picture
+ * over it left the goggles' screen black until they were switched off and on (issue #9).
+ *
+ * Nothing in the encoder keeps a picture under it. The PC program limits every picture with
+ * a VBV buffer; Android has no key for one, and the bitrate below only bounds the average.
+ * Whatever sends to an Integra has to look at every picture ([fitsIntegraFrameCap]) and
+ * leave out one that is too large.
  */
 const val INTEGRA_MAX_FRAME_BYTES = 56_000
-
-/**
- * The VBV buffer size in bits that keeps one frame under [INTEGRA_MAX_FRAME_BYTES] — the
- * main project's `MAX_VBV_BITS` (`MAX_FRAME_BYTES * 8`, issue #9). This is what keeps even
- * a keyframe under the cap; the bitrate ceiling below only bounds the average.
- */
-const val INTEGRA_VBV_BITS = INTEGRA_MAX_FRAME_BYTES * 8
 
 /** Whether an access unit of [sizeBytes] bytes fits the Integra route's frame cap. */
 fun fitsIntegraFrameCap(sizeBytes: Int): Boolean = sizeBytes <= INTEGRA_MAX_FRAME_BYTES
 
 /**
- * The bitrate ceiling (bits per second) for [frameRate] frames per second on the Integra
- * route: no frame may exceed [INTEGRA_MAX_FRAME_BYTES] bytes, so the average bitrate may
- * not exceed the cap times the frame rate. The encoder is also given the VBV buffer
- * [INTEGRA_VBV_BITS], which is what keeps even a keyframe under the cap.
+ * The highest average bitrate (bits per second) at which [frameRate] pictures of
+ * [INTEGRA_MAX_FRAME_BYTES] each fit into a second. It is a limit for the average only:
+ * a keyframe is much larger than the pictures between keyframes and can go over the cap at
+ * any bitrate.
  */
 fun integraBitrateCeilingBps(frameRate: Int): Int =
     if (frameRate > 0) INTEGRA_MAX_FRAME_BYTES * 8 * frameRate else 0
 
 /**
  * The bitrate the app asks the encoder for: the user's [desiredBps], clamped to the
- * Integra route's ceiling for [frameRate] so the average stays under the frame cap
- * (issue #9: "a bitrate setting with a ceiling").
+ * Integra route's ceiling for [frameRate] (issue #9: "a bitrate setting with a ceiling").
+ * It does not keep a single picture under the frame cap.
  */
 fun clampIntegraBitrateBps(desiredBps: Int, frameRate: Int): Int {
     val ceiling = integraBitrateCeilingBps(frameRate)
     return if (ceiling > 0) minOf(desiredBps, ceiling) else desiredBps
-}
-
-/** Where the phone's screen is drawn inside the encoder's fixed 1920x1080 frame. */
-data class ScreenFit(val left: Int, val top: Int, val width: Int, val height: Int)
-
-/**
- * Fit a [srcWidth]x[srcHeight] phone screen into the encoder's fixed [ENCODER_WIDTH]x
- * [ENCODER_HEIGHT] frame, centred and preserving its aspect ratio; the leftover is padded
- * (issue #9: "scale or pad the phone screen"). A 16:9 screen fills the frame exactly; a
- * taller or wider screen is pillar- or letter-boxed so nothing is stretched.
- */
-fun fitScreenToEncoder(srcWidth: Int, srcHeight: Int): ScreenFit {
-    require(srcWidth > 0 && srcHeight > 0) { "the screen must have a size" }
-    val scale = minOf(ENCODER_WIDTH.toFloat() / srcWidth, ENCODER_HEIGHT.toFloat() / srcHeight)
-    val w = (srcWidth * scale).toInt()
-    val h = (srcHeight * scale).toInt()
-    return ScreenFit(
-        left = (ENCODER_WIDTH - w) / 2,
-        top = (ENCODER_HEIGHT - h) / 2,
-        width = w,
-        height = h,
-    )
 }

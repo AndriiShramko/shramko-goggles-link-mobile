@@ -6,9 +6,9 @@ import android.content.Context
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
-import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Surface
@@ -22,16 +22,16 @@ import java.io.FileOutputStream
  * touched — the recording stays on the phone unless the person shares it.
  *
  * The encoder is configured for the main project's docs/ARCHITECTURE.md "Encoder
- * requirements": exactly [ENCODER_WIDTH]x[ENCODER_HEIGHT] (the phone's screen is scaled
- * or padded into it by [fitScreenToEncoder]), no B-frames, a keyframe every second, SPS
- * and PPS on every keyframe where the phone offers it, and low latency where offered.
+ * requirements": exactly [ENCODER_WIDTH]x[ENCODER_HEIGHT] (Android itself scales the
+ * mirrored screen into a display of that size and pads the rest), no B-frames, a keyframe
+ * every second, SPS and PPS on every keyframe where the phone offers it, and low latency
+ * where offered.
  * Android has no key for one slice per frame and does not promise an AUD, so the app
- * inserts the AUD ([withAud]) before every access unit and counts the slices
+ * inserts the AUD ([recordedPicture]) before every access unit and counts the slices
  * ([unmetRuleNumbers]) to report which rule a phone's encoder does not meet.
  *
- * The live run on a real phone is deferred (none is attached to this machine); the
- * encoder configuration and the stream logic are verified by the JVM unit tests and the
- * build, and the tester's phone confirms the rest.
+ * Nobody has run this on a real phone yet. The stream logic has JVM unit tests; what a
+ * phone's encoder makes of the configuration only a phone can show.
  */
 class ScreenRecorder(
     private val context: Context,
@@ -71,9 +71,8 @@ class ScreenRecorder(
         try {
             val out = FileOutputStream(file)
             opened = out
-            val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            val encoder = openEncoder()
             codec = encoder
-            encoder.configure(encoderFormat(), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             val surface = encoder.createInputSurface()
             inputSurface = surface
             encoder.start()
@@ -110,6 +109,29 @@ class ScreenRecorder(
             file.delete()
             onError(e.message ?: "recorder failed to start")
         }
+    }
+
+    /**
+     * An encoder that took [encoderFormat]. A phone that cannot put SPS and PPS on every
+     * keyframe refuses the whole configuration, so it is asked once more without them; the
+     * recording then breaks rule 4 and the app says so ([unmetRuleNumbers]).
+     */
+    private fun openEncoder(): MediaCodec = try {
+        configuredEncoder(encoderFormat(headersOnKeyframes = true))
+    } catch (e: Exception) {
+        configuredEncoder(encoderFormat(headersOnKeyframes = false))
+    }
+
+    /** One try; an encoder that refused is given back, it cannot be used again. */
+    private fun configuredEncoder(format: MediaFormat): MediaCodec {
+        val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        try {
+            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        } catch (e: Exception) {
+            encoder.release()
+            throw e
+        }
+        return encoder
     }
 
     /**
@@ -224,21 +246,24 @@ class ScreenRecorder(
         /**
          * The encoder configuration for the main project's docs/ARCHITECTURE.md "Encoder
          * requirements" (issue #9): exactly 1920x1080, no B-frames, a keyframe every
-         * second, SPS and PPS on every keyframe where the phone offers it, low latency
-         * where offered. The bitrate is the user's default clamped to the Integra route's
-         * ceiling ([clampIntegraBitrateBps]) so no frame goes over the 56 000-byte cap.
+         * second, low latency where offered, and SPS and PPS on every keyframe when
+         * [headersOnKeyframes] asks for it. The bitrate is an average ([clampIntegraBitrateBps]):
+         * a single picture, a keyframe above all, can still be over the Integra route's
+         * 56 000-byte cap. See [INTEGRA_MAX_FRAME_BYTES] before anything of this is sent.
          */
-        fun encoderFormat(): MediaFormat {
+        fun encoderFormat(headersOnKeyframes: Boolean): MediaFormat {
             val format = MediaFormat.createVideoFormat(
                 MediaFormat.MIMETYPE_VIDEO_AVC, ENCODER_WIDTH, ENCODER_HEIGHT,
             )
+            // The pictures come from a Surface. Android's older encoder layer (before Codec 2)
+            // refuses a configuration that does not say so.
+            format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             format.setInteger(MediaFormat.KEY_BIT_RATE, clampIntegraBitrateBps(DEFAULT_BITRATE_BPS, FRAME_RATE))
             format.setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE)
             format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             format.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
-            // MediaFormat has no setBoolean; these two "where offered" flags are set as
-            // the integer 1 (true). The live run on a phone confirms the encoder takes them.
-            format.setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1)
+            // MediaFormat has no setBoolean; these two flags are set as the integer 1 (true).
+            if (headersOnKeyframes) format.setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1)
             format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
             return format
         }
