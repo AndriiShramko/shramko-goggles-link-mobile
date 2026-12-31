@@ -112,6 +112,8 @@ def test_one_test_at_a_time():
     app = _app()
     start = _body(app['CaptureService.kt'], 'start')
     assert start.startswith('if (running) return ') and start.endswith(' running = true'), start
+    # and the service says so itself: Android may bring it up in a new process, where start() never ran
+    assert _body(app['CaptureService.kt'], 'onStartCommand').startswith('running = true ')
     assert _body(app['CaptureService.kt'], 'report').startswith('if (status != "started") running = false ')
     assert '!CaptureService.running' in _body(app['MainActivity.kt'], 'requestRecord')
     assert 'startForegroundService' not in app['MainActivity.kt'], 'only CaptureService.start may start a test'
