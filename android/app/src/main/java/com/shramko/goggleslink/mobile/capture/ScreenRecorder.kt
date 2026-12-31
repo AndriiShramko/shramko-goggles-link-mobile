@@ -255,9 +255,9 @@ class ScreenRecorder(
          * requirements" (issue #9): exactly 1920x1080, no B-frames, a keyframe every
          * second, and SPS and PPS on every keyframe when [headersOnKeyframes] asks for it.
          * MediaFormat's low-latency key is not set: it is meant for decoders, and from
-         * Android 11 on the older encoder layer refuses it for every encoder. The bitrate is an average ([clampIntegraBitrateBps]):
-         * a single picture, a keyframe above all, can still be over the Integra route's
-         * 56 000-byte cap. See [INTEGRA_MAX_FRAME_BYTES] before anything of this is sent.
+         * Android 11 on the older encoder layer refuses it for every encoder. The
+         * bitrate is an average ([clampIntegraBitrateBps]): a single picture, a keyframe
+         * above all, can still be over the Integra route's 56 000-byte cap. See [INTEGRA_MAX_FRAME_BYTES] before anything of this is sent.
          */
         fun encoderFormat(headersOnKeyframes: Boolean): MediaFormat {
             val format = MediaFormat.createVideoFormat(
