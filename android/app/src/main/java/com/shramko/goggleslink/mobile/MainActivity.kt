@@ -2,10 +2,13 @@
  * Part of the Shramko Goggles Link family; independent project, not made or endorsed by DJI. */
 package com.shramko.goggleslink.mobile
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -40,6 +43,9 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var assetLoader: WebViewAssetLoader
     private lateinit var usbFinder: UsbGogglesFinder
+
+    // Android's dialogs of one test are open: a second press must not open them twice.
+    private var asking = false
 
     // The test recording of issue #9 reports its progress here; each event goes on to the page.
     private val recordListener: (String) -> Unit = { emitEvent(it) }
@@ -129,11 +135,34 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The test recording of issue #9: ask for the screen-capture consent. Android 14 needs
-     * a fresh consent each session, so the system dialog is shown every time the page asks
-     * and is never cached; the recording then runs in the foreground (CaptureService).
+     * The test recording of issue #9. From Android 13 on the "Recording" notice is hidden
+     * until the person allows notices, so that is asked first; then comes the screen-capture consent. The page calls this from its own thread.
      */
-    private fun requestRecord() {
+    private fun requestRecord() = runOnUiThread {
+        if (!asking) {
+            asking = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTICES)
+            } else {
+                askForConsent()
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // The answer does not matter here: without the notice the test still records.
+        if (requestCode == REQUEST_NOTICES) askForConsent()
+    }
+
+    /**
+     * Android 14 needs a fresh consent each session, so the system dialog is shown every
+     * time the page asks and is never cached; the recording then runs in the foreground
+     * ([CaptureService]).
+     */
+    private fun askForConsent() {
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_RECORD)
     }
@@ -141,6 +170,7 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_RECORD) return
+        asking = false
         if (resultCode == Activity.RESULT_OK && data != null) {
             val service = Intent(this, CaptureService::class.java)
                 .putExtra(CaptureService.EXTRA_RESULT_CODE, resultCode)
@@ -160,6 +190,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_RECORD = 1003
+        private const val REQUEST_NOTICES = 1004
     }
 
     override fun onDestroy() {
