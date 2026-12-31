@@ -17,7 +17,8 @@ AGPL-3.0-or-later); the picture-shape checks follow the main project's eyepiece-
     python tools/fake_receiver.py [--port 42420] [--frames N] [--out FILE] [--json]
 
 One PASS/FAIL line per check and a short summary; exit code 0 when every check passes (a check that
-needs ffprobe prints SKIP and does not fail the run when ffprobe is missing), 1 on any FAIL.
+needs ffprobe prints SKIP and does not fail the run when ffprobe is missing), 1 on any FAIL. A run in which
+no picture arrived is a FAIL: there was nothing to check.
 
 Part of Shramko Goggles Link Mobile, AGPL-3.0-or-later.
 """
@@ -130,13 +131,15 @@ def serve(port, out_path, frames):
 def checks(s, pr):
     """Named PASS/FAIL checks of one run — the same names the main project's selftest.py checks()
     prints for the parts that do not need the sender's own statistics. A check is None (SKIP) when it
-    needs ffprobe and the probe did not run."""
+    needs ffprobe and the probe did not run, or needs a picture and none arrived."""
     st = s['stream'] or {}
+    pictures = s['video'] > 0
     out = {
         'STREAM sent first': s['first_type'] == ep.EP_STREAM,
         'STREAM is 1920x1080 h264': (st.get('w'), st.get('h'), st.get('codec')) == (1920, 1080, ep.EP_CODEC_H264),
-        'keyframe flag == IDR': s['key_mismatch'] == 0,
-        'every picture starts with an AUD, keyframes carry SPS': s['malformed'] == 0,
+        'at least one picture arrived': pictures,
+        'keyframe flag == IDR': s['key_mismatch'] == 0 if pictures else None,
+        'every picture starts with an AUD, keyframes carry SPS': s['malformed'] == 0 if pictures else None,
     }
     if pr is None:
         out['no B-frames'] = None

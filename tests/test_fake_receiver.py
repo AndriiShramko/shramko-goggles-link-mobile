@@ -149,3 +149,11 @@ def test_picture_without_aud_fails(aus, tmp_path):
     r = _run_case(tmp_path, 'no-aud', aus, strip_aud_index=1)
     assert r['checks']['every picture starts with an AUD, keyframes carry SPS'] is False
     assert r['returncode'] == 1
+
+
+def test_a_run_without_a_picture_fails(aus, tmp_path):
+    r = _run_case(tmp_path, 'no-picture', [])       # connects, announces the stream, sends no video
+    assert r['video'] == 0 and r['checks']['STREAM sent first'] is True
+    assert r['checks']['at least one picture arrived'] is False
+    assert r['checks']['keyframe flag == IDR'] is None      # nothing to judge: SKIP, never PASS
+    assert r['returncode'] == 1 and r['ok'] is False

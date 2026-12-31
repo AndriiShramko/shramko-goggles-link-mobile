@@ -51,6 +51,7 @@ FAIL for what arrived. No goggles, no root, no DJI software.
    ```
    PASS STREAM sent first
    PASS STREAM is 1920x1080 h264
+   PASS at least one picture arrived
    PASS keyframe flag == IDR
    PASS every picture starts with an AUD, keyframes carry SPS
    PASS no B-frames
@@ -74,6 +75,8 @@ FAIL for what arrived. No goggles, no root, no DJI software.
   like the real receiver needs.
 - **STREAM is 1920x1080 h264** — the announcement says exactly 1920x1080 H.264; the goggles'
   panel has no scaler.
+- **at least one picture arrived** — the sender connected and really sent video. When it did not, the
+  checks below print SKIP and the run is a FAIL: nothing was tested.
 - **keyframe flag == IDR** — the sender's "this is a keyframe" marker matches the actual picture
   content; the real receiver uses it to resynchronise.
 - **every picture starts with an AUD, keyframes carry SPS** — each picture is delimited the way
